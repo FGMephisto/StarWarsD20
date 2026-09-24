@@ -1,12 +1,12 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
 function onInit()
 	EffectManager.registerStandardDescriptorGroups();
 	EffectManagerD20.registerStandardConditionals();
-	
+
 	GameManager.setFunction("onActorStartTurn", EffectManager35E.onActorStartTurn);
 	GameManager.setFunction("onActorEndTurn", EffectManager35E.onActorEndTurn);
 end
@@ -45,13 +45,9 @@ function applySave(rActor, tCompData)
 		return;
 	end
 
-	local bHalfOnSave = StringManager.contains(tCompData.remainder, "half");
-	local bExpireNone = StringManager.contains(tCompData.remainder, "expirenone");
-	local bExpireAny = StringManager.contains(tCompData.remainder, "expireany");
-
 	local tSaveDesc = {};
 	table.insert(tSaveDesc, ActionCore.encodeActionText({ label = Interface.getString("effect_special_SAVE"), }, "action_savevs_tag"));
-	if bHalfOnSave then
+	if StringManager.contains(tCompData.remainder, "half") then
 		table.insert(tSaveDesc, "[HALF ON SAVE]");
 	end
 
@@ -59,10 +55,12 @@ function applySave(rActor, tCompData)
 	rRoll.sSaveDesc = table.concat(tSaveDesc, " ");
 	rRoll.nTarget = tCompData.mod;
 	rRoll.sEffectRecord = DB.getPath(tCompData.node);
-	if bExpireAny then
+	if StringManager.contains(tCompData.remainder, "expireany") then
 		rRoll.sEffectExpire = "any";
-	elseif bExpireNone then
+	elseif StringManager.contains(tCompData.remainder, "expirenone") then
 		rRoll.sEffectExpire = "none";
+	elseif StringManager.contains(tCompData.remainder, "expirefail") then
+		rRoll.sEffectExpire = "fail";
 	else
 		rRoll.sEffectExpire = "success";
 	end

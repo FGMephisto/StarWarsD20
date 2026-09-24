@@ -1,14 +1,14 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
 function onInit()
-	ItemManager.isArmor = isArmor;
-	ItemManager.isShield = isShield;
-	ItemManager.isWeapon = isWeapon;
+	ItemManager.isArmor = ItemManager2.isArmor;
+	ItemManager.isShield = ItemManager2.isShield;
+	ItemManager.isWeapon = ItemManager2.isWeapon;
 
-	ItemManager.registerCleanupTransferHandler(handleItemCleanupOnTransfer);
+	ItemManager.registerCleanupTransferHandler(ItemManager2.handleItemCleanupOnTransfer);
 end
 
 function isArmor(nodeItem)
@@ -30,7 +30,7 @@ function isShield(nodeItem)
 	if StringManager.contains({"shield", "shields"}, sSubtypeLower) then
 		return true;
 	end
-	
+
 	return false;
 end
 
@@ -48,7 +48,8 @@ function isWeapon(nodeItem)
 	return false;
 end
 
-function handleItemCleanupOnTransfer(rSourceItem, rTempItem, rTargetItem)
+-- handleItemCleanupOnTransfer(rSourceItem, rTempItem, rTargetItem)
+function handleItemCleanupOnTransfer(rSourceItem, rTempItem, _)
 	if rSourceItem.sClass ~= "item" then
 		DB.setValue(rTempItem.node, "isidentified", "number", 1);
 	end

@@ -63,7 +63,7 @@ function getRoll(rActor, sSkillName, nSkillMod, sSkillStat, sExtra)
 		else
 			sSkillLookup = sSkillName;
 		end
-		_,bUntrained = CharManager.getSkillValue(rActor, sSkillLookup, sSubSkill);
+		local _,bUntrained = CharManager.getSkillValue(rActor, sSkillLookup, sSubSkill);
 		if bUntrained then
 			rRoll.sDesc = rRoll.sDesc .. " [UNTRAINED]";
 		end
@@ -72,7 +72,7 @@ function getRoll(rActor, sSkillName, nSkillMod, sSkillStat, sExtra)
 	return rRoll;
 end
 
-function modSkill(rSource, rTarget, rRoll) -- Adjusted
+function modSkill(rSource, rTarget, rRoll)
 	ActionSkill.applyTake1020(rRoll);
 	local bEffects = false;
 	local aAddDice = {};
@@ -224,7 +224,7 @@ function applySizeEffectsToModRoll(rSource, _, rRoll)
 	table.insert(rRoll.tNotifications, string.format("[SIZE %+d]", nEffectBonus));
 end
 
-function onRoll(rSource, rTarget, rRoll) -- Adjusted
+function onRoll(rSource, rTarget, rRoll)
 	ActionSkill.checkTake1020(rRoll);
 	local rMessage = ActionsManager.createActionMessage(rSource, rRoll);
 	rMessage.text = string.gsub(rMessage.text, " %[MOD:[^]]*%]", "");
@@ -245,7 +245,7 @@ function onRoll(rSource, rTarget, rRoll) -- Adjusted
 	Comm.deliverChatMessage(rMessage);
 end
 
-function applyTake1020(rRoll) -- Added
+function applyTake1020(rRoll)
 	local bTake10 = ModifierManager.getKey("TAKE10");
 	local bTake20 = ModifierManager.getKey("TAKE20");
 	if bTake10 then
@@ -266,7 +266,7 @@ function applyTake1020(rRoll) -- Added
 	end
 end
 
-function checkTake1020(rRoll) -- Added
+function checkTake1020(rRoll)
 	if not rRoll or not rRoll.aDice then return; end
 	
 	if rRoll.bTake10 or rRoll.bTake20 then

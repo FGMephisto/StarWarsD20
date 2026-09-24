@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -79,7 +79,7 @@ function updateEncumbranceLimit(vActor)
 	end
 
 	-- EFFECT ADJ
-	local nBonusStat, nBonusEffects = ActorManagerD20.getAbilityEffectsBonus(rActor, "strength");
+	local nBonusStat = ActorManagerD20.getAbilityEffectsBonus(rActor, "strength", { bIgnoreExpire = true, });
 	nStrength = nStrength + nBonusStat;
 	nStrength = nStrength + EffectManager.getBonusMod(rActor, "CARRY");
 
@@ -99,13 +99,13 @@ function updateEncumbranceLimit(vActor)
 		end
 	end
 	nHeavy = math.floor(nHeavy * nCarryMult);
-	
+
 	local nLight = math.floor(nHeavy / 3);
 	local nMedium = math.floor((nHeavy / 3) * 2);
 	local nLiftOver = nHeavy;
 	local nLiftOff = nHeavy * 2;
 	local nPushDrag = nHeavy * 5;
-	
+
 	local nSize = ActorCommonManager.getSize(rActor);
 	if (nSize < 0) then
 		local nMult = 0;
@@ -118,7 +118,7 @@ function updateEncumbranceLimit(vActor)
 		elseif (nSize == -4) then
 			nMult = .125;
 		end
-			
+
 		nLight = math.floor(((nLight * nMult) * 100) + 0.5) / 100;
 		nMedium = math.floor(((nMedium * nMult) * 100) + 0.5) / 100;
 		nHeavy = math.floor(((nHeavy * nMult) * 100) + 0.5) / 100;
@@ -127,7 +127,7 @@ function updateEncumbranceLimit(vActor)
 		nPushDrag = math.floor(((nPushDrag * nMult) * 100) + 0.5) / 100;
 	elseif (nSize > 0) then
 		local nMult = math.pow(2, nSize);
-		
+
 		nLight = nLight * nMult;
 		nMedium = nMedium * nMult;
 		nHeavy = nHeavy * nMult;
@@ -191,9 +191,9 @@ function setEncumbranceLevel(rActor, nLevel)
 		sState = Interface.getString("encumbrance_overmax");
 	elseif nLevel == 3 then
 		sState = Interface.getString("encumbrance_overcap");
-	elseif nLevel == 2 then		
+	elseif nLevel == 2 then
 		sState = Interface.getString("encumbrance_load_heavy");
-	elseif nLevel == 1 then		
+	elseif nLevel == 1 then
 		sState = Interface.getString("encumbrance_load_medium");
 	end
 	GameManager.setRecordFieldValue(rActor, "enclevel", "number", nLevel);

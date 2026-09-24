@@ -1,29 +1,32 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
+
+--luacheck: ignore 561
 
 function onInit()
 	CombatManager.setCustomSort(CombatManager.sortfuncDnD);
 
-	CombatManager.setCustomRoundStart(onRoundStart);
-	CombatManager.setCustomTurnStart(onTurnStart);
-	CombatManager.setCustomTurnEnd(onTurnEnd);
-	CombatManager.setCustomCombatReset(resetInit);
+	CombatManager.setCustomRoundStart(CombatManager2.onRoundStart);
+	CombatManager.setCustomTurnStart(CombatManager2.onTurnStart);
+	CombatManager.setCustomTurnEnd(CombatManager2.onTurnEnd);
+	CombatManager.setCustomCombatReset(CombatManager2.resetInit);
 
 	ActorCommonManager.setDefaultSpaceReachFromActorSizeKey("D20");
 	ActorCommonManager.setRecordTypeSpaceReachCallback("charsheet", ActorCommonManager.getSpaceReachFromSizeFieldCore);
 	ActorCommonManager.setRecordTypeSpaceReachCallback("npc", ActorCommonManager.getSpaceReachDnD3Legacy);
-	CombatRecordManager.setRecordTypePostAddCallback("npc", onNPCPostAdd);
+	CombatRecordManager.setRecordTypePostAddCallback("npc", CombatManager2.onNPCPostAdd);
 end
 
 --
 -- TURN FUNCTIONS
 --
 
-function onRoundStart(nCurrent)
+-- onRoundStart(nCurrent)
+function onRoundStart(_)
 	if OptionsManager.isOption("HRIR", "on") then
-		rollInit();
+		CombatManager2.rollInit();
 	end
 end
 
@@ -60,10 +63,10 @@ function onTurnEnd(nodeEntry)
 	if not nodeEntry then
 		return;
 	end
-	
+
 	-- Handle beginning of turn changes
 	DB.setValue(nodeEntry, "immediate", "number", 0);
-	
+
 	-- Check for stabilization (based on option)
 	local sOptionHRST = OptionsManager.getOption("HRST");
 	if sOptionHRST ~= "off" then
@@ -123,11 +126,11 @@ function onNPCPostAdd(tCustom)
 		sFlatFooted = string.match(sAC, "flatfooted (%d+)");
 	end
 	DB.setValue(tCustom.nodeCT, "ac_flatfooted", "number", tonumber(sFlatFooted) or 10);
-	
+
 	-- Handle BAB / Grapple / CM Field
 	local sBABGrp = DB.getValue(nodeNPC, "babgrp", "");
 	local aSplitBABGrp = StringManager.split(sBABGrp, "/", true);
-	
+
 	local sMatch = string.match(sBABGrp, "CMB ([+-]%d+)");
 	if sMatch then
 		DB.setValue(tCustom.nodeCT, "grapple", "number", tonumber(sMatch) or 0);
@@ -150,9 +153,9 @@ function onNPCPostAdd(tCustom)
 	local nodeAttacks = DB.createChild(tCustom.nodeCT, "attacks");
 	if nodeAttacks then
 		DB.deleteChildren(nodeAttacks);
-		
+
 		local nAttacks = 0;
-		
+
 		local sAttack = DB.getValue(nodeNPC, "atk", "");
 		if sAttack ~= "" then
 			local nodeValue = DB.createChild(nodeAttacks);
@@ -161,16 +164,16 @@ function onNPCPostAdd(tCustom)
 				nAttacks = nAttacks + 1;
 			end
 		end
-		
+
 		local sFullAttack = DB.getValue(nodeNPC, "fullatk", "");
 		if sFullAttack ~= "" then
-			nodeValue = DB.createChild(nodeAttacks);
+			local nodeValue = DB.createChild(nodeAttacks);
 			if nodeValue then
 				DB.setValue(nodeValue, "value", "string", sFullAttack);
 				nAttacks = nAttacks + 1;
 			end
 		end
-		
+
 		if nAttacks == 0 then
 			DB.createChild(nodeAttacks);
 		end
@@ -179,7 +182,7 @@ function onNPCPostAdd(tCustom)
 	-- Track additional damage types and intrinsic effects
 	local aEffects = {};
 	local aAddDamageTypes = {};
-	
+
 	-- Decode monster type qualities
 	local sType = string.lower(DB.getValue(nodeNPC, "type", ""));
 	local sCreatureType, sSubTypes = string.match(sType, "([^(]+) %(([^)]+)%)");
@@ -204,7 +207,7 @@ function onNPCPostAdd(tCustom)
 	if StringManager.contains(aSubTypes, "evil") then
 		table.insert(aAddDamageTypes, "evil");
 	end
-	
+
 	local bImmuneNonlethal = false;
 	local bImmuneCritical = false;
 	local bImmunePrecision = false;
@@ -225,7 +228,7 @@ function onNPCPostAdd(tCustom)
 			bImmuneNonlethal = true;
 			bInvertHeal = true;
 		end
-		
+
 		if StringManager.contains(aSubTypes, "aeon") then
 			table.insert(aEffects, "Aeon traits");
 			bImmuneCritical = true;
@@ -240,7 +243,7 @@ function onNPCPostAdd(tCustom)
 			table.insert(aEffects, "Swarm traits");
 			bImmuneCritical = true;
 		end
-		
+
 		if bElemental then
 			table.insert(aEffects, "Elemental traits");
 			bImmuneCritical = true;
@@ -293,7 +296,7 @@ function onNPCPostAdd(tCustom)
 			-- FAST HEALING
 			if StringManager.isWord(aSQWords[i], "fast") and StringManager.isWord(aSQWords[i+1], { "healing", "heal" }) then
 				i = i + 1;
-				
+
 				if StringManager.isNumberString(aSQWords[i+1]) then
 					i = i + 1;
 					if bInvertHeal then
@@ -302,14 +305,14 @@ function onNPCPostAdd(tCustom)
 						table.insert(aEffects, "FHEAL: " .. aSQWords[i]);
 					end
 				end
-			
+
 			-- REGENERATION
 			elseif StringManager.isWord(aSQWords[i], "regeneration") then
 				if StringManager.isNumberString(aSQWords[i+1]) then
 					i = i + 1;
 					local sRegenAmount = aSQWords[i];
 					local aRegenTypes = {};
-					
+
 					while aSQWords[i+1] do
 						if StringManager.isWord(aSQWords[i+1], { "and", "or" }) then
 							table.insert(aRegenTypes, aSQWords[i+1]);
@@ -325,7 +328,7 @@ function onNPCPostAdd(tCustom)
 						i = i + 1;
 					end
 					i = i - 1;
-					
+
 					local sRegenEffect = "REGEN: " .. sRegenAmount;
 					if #aRegenTypes > 0 then
 						sRegenEffect = sRegenEffect .. " " .. table.concat(aRegenTypes, " ");
@@ -335,14 +338,14 @@ function onNPCPostAdd(tCustom)
 					end
 				end
 			end
-	
+
 			i = i + 1;
 		end
 	end
-	
+
 	-- DECODE SPECIAL QUALITIES
 	local sSpecialQualities = string.lower(DB.getValue(nodeNPC, "specialqualities", ""));
-	
+
 	local aSQWords = StringManager.parseWords(sSpecialQualities);
 	local i = 1;
 	while aSQWords[i] do
@@ -361,12 +364,12 @@ function onNPCPostAdd(tCustom)
 			if aSQWords[i] ~= "dr" then
 				i = i + 1;
 			end
-			
+
 			if StringManager.isNumberString(aSQWords[i+1]) then
 				i = i + 1;
 				local sDRAmount = aSQWords[i];
 				local aDRTypes = {};
-				
+
 				while aSQWords[i+1] do
 					if StringManager.isWord(aSQWords[i+1], { "and", "or" }) then
 						table.insert(aDRTypes, aSQWords[i+1]);
@@ -384,7 +387,7 @@ function onNPCPostAdd(tCustom)
 
 					i = i + 1;
 				end
-				
+
 				local sDREffect = "DR: " .. sDRAmount;
 				if #aDRTypes > 0 then
 					sDREffect = sDREffect .. " " .. table.concat(aDRTypes, " ");
@@ -397,16 +400,16 @@ function onNPCPostAdd(tCustom)
 			if aSQWords[i] ~= "sr" then
 				i = i + 1;
 			end
-			
+
 			if StringManager.isNumberString(aSQWords[i+1]) then
 				i = i + 1;
 				DB.setValue(tCustom.nodeCT, "sr", "number", tonumber(aSQWords[i]) or 0);
 			end
-		
+
 		-- FAST HEALING
 		elseif StringManager.isWord(aSQWords[i], "fast") and StringManager.isWord(aSQWords[i+1], { "healing", "heal" }) then
 			i = i + 1;
-			
+
 			if StringManager.isNumberString(aSQWords[i+1]) then
 				i = i + 1;
 				if bInvertHeal then
@@ -415,14 +418,14 @@ function onNPCPostAdd(tCustom)
 					table.insert(aEffects, "FHEAL: " .. aSQWords[i]);
 				end
 			end
-		
+
 		-- REGENERATION
 		elseif StringManager.isWord(aSQWords[i], "regeneration") then
 			if StringManager.isNumberString(aSQWords[i+1]) then
 				i = i + 1;
 				local sRegenAmount = aSQWords[i];
 				local aRegenTypes = {};
-				
+
 				while aSQWords[i+1] do
 					if StringManager.isWord(aSQWords[i+1], { "and", "or" }) then
 						table.insert(aRegenTypes, aSQWords[i+1]);
@@ -438,7 +441,7 @@ function onNPCPostAdd(tCustom)
 					i = i + 1;
 				end
 				i = i - 1;
-				
+
 				local sRegenEffect = "REGEN: " .. sRegenAmount;
 				if #aRegenTypes > 0 then
 					sRegenEffect = sRegenEffect .. " " .. table.concat(aRegenTypes, " ");
@@ -447,11 +450,11 @@ function onNPCPostAdd(tCustom)
 					table.insert(aEffects, sRegenEffect);
 				end
 			end
-			
+
 		-- RESISTANCE
 		elseif StringManager.isWord(aSQWords[i], "resistance") and StringManager.isWord(aSQWords[i+1], "to") then
 			i = i + 1;
-		
+
 			while aSQWords[i+1] do
 				if StringManager.isWord(aSQWords[i+1], "and") then
 					-- SKIP
@@ -473,14 +476,14 @@ function onNPCPostAdd(tCustom)
 				elseif not StringManager.isWord(aSQWords[i+1], "and") then
 					break;
 				end
-				
+
 				i = i + 1;
 			end
-			
+
 		-- VULNERABILITY
 		elseif StringManager.isWord(aSQWords[i], {"vulnerability", "vulnerable"}) and StringManager.isWord(aSQWords[i+1], "to") then
 			i = i + 1;
-		
+
 			while aSQWords[i+1] do
 				if StringManager.isWord(aSQWords[i+1], "and") then
 					-- SKIP
@@ -492,11 +495,11 @@ function onNPCPostAdd(tCustom)
 
 				i = i + 1;
 			end
-			
+
 		-- IMMUNITY
 		elseif StringManager.isWord(aSQWords[i], "immunity") and StringManager.isWord(aSQWords[i+1], "to") then
 			i = i + 1;
-		
+
 			while aSQWords[i+1] do
 				if StringManager.isWord(aSQWords[i+1], "and") then
 					-- SKIP
@@ -548,7 +551,7 @@ function onNPCPostAdd(tCustom)
 
 				i = i + 1;
 			end
-			
+
 		-- SPECIAL DEFENSES
 		elseif StringManager.isWord(aSQWords[i], "fortification") then
 			local nFortify = 50;
@@ -575,7 +578,7 @@ function onNPCPostAdd(tCustom)
 		elseif StringManager.isWord(aSQWords[i], "natural") and StringManager.isWord(aSQWords[i+1], "invisibility") then
 			table.insert(aEffects, "Invisible");
 		end
-	
+
 		-- ITERATE SPECIAL QUALITIES DECODE
 		i = i + 1;
 	end
@@ -584,7 +587,7 @@ function onNPCPostAdd(tCustom)
 	if #aAddDamageTypes > 0 then
 		table.insert(aEffects, "DMGTYPE: " .. table.concat(aAddDamageTypes, ","));
 	end
-	
+
 	-- ADD DECODED EFFECTS
 	if #aEffects > 0 then
 		EffectManager.addEffectByTable(tCustom.nodeCT, { sName = table.concat(aEffects, "; "), nGMOnly = 1 });
@@ -603,7 +606,7 @@ end
 --
 
 function resetInit()
-	function resetCombatantInit(nodeCT)
+	local function resetCombatantInit(nodeCT)
 		DB.setValue(nodeCT, "initresult", "number", 0);
 		DB.setValue(nodeCT, "immediate", "number", 0);
 		DB.setValue(nodeCT, "aoo", "number", 0);
@@ -627,7 +630,7 @@ function getEntryInitRecord(nodeEntry)
 
 	-- Start with the base initiative bonus
 	tInit.nMod = DB.getValue(nodeEntry, "init", 0);
-	
+
 	-- Get any effect modifiers
 	local rActor = ActorManager.resolveActor(nodeEntry);
 	local rRoll = ActionInit.getEffectAdjustments(rActor);
@@ -659,16 +662,16 @@ function parseAttackLine(rActor, sLine)
 	local nAttackIndex = 1;
 	local nLineIndex = 1;
 	local aCurrentCombo = {};
-	local nStarts, nEnds, sAll, sAttackCount, sAttackLabel, sAttackModifier, sAttackType, nDamageStart, sDamage, nDamageEnd;
+	local nStarts, nEnds, _, sAttackCount, sAttackLabel, sAttackModifier, sAttackType, nDamageStart, sDamage, nDamageEnd;
 	for kOR, vOR in ipairs(aPhrasesOR) do
-			
+
 		for kAND, sAND in ipairs(vOR) do
 
 			-- Look for the right patterns
-			nStarts, nEnds, sAll, sAttackCount, sAttackLabel, sAttackModifier, sAttackType, nDamageStart, sDamage, nDamageEnd 
+			nStarts, nEnds, _, sAttackCount, sAttackLabel, sAttackModifier, sAttackType, nDamageStart, sDamage, nDamageEnd
 					= string.find(sAND, '((%+?%d*) ?([%w%s,%[%]%(%)%+%-]*) ([%+%-%d][%+%-%d/]+)([^%(]*)%(()([^%)]*)()%))');
 			if not nStarts then
-				nStarts, nEnds, sAll, sAttackLabel, nDamageStart, sDamage, nDamageEnd 
+				nStarts, nEnds, _, sAttackLabel, nDamageStart, sDamage, nDamageEnd
 						= sAND:find('(([%w%s,%[%]%(%)%+%-]*)%(()([^%)]*)()%))');
 				if nStarts then
 					sAttackCount = "";
@@ -676,17 +679,17 @@ function parseAttackLine(rActor, sLine)
 					sAttackType = "";
 				end
 			end
-			
+
 			-- Make sure we got a match
 			if nStarts then
 				local rAttack = {};
 				rAttack.startpos = nLineIndex + nStarts - 1;
 				rAttack.endpos = nLineIndex + nEnds;
-				
+
 				local rDamage = {};
 				rDamage.startpos = nLineIndex + nDamageStart - 2;
 				rDamage.endpos = nLineIndex + nDamageEnd;
-				
+
 				-- Check for implicit damage types
 				local aImplicitDamageType = {};
 				local aLabelWords = StringManager.parseWords(sAttackLabel:lower());
@@ -728,10 +731,10 @@ function parseAttackLine(rActor, sLine)
 							end
 						end
 					end
-					
+
 					i = i + 1;
 				end
-				
+
 				-- Clean up the attack count field (i.e. magical weapon bonuses up front, no attack count)
 				local bMagicAttack = false;
 				local bEpicAttack = false;
@@ -754,7 +757,7 @@ function parseAttackLine(rActor, sLine)
 
 				-- Capitalize first letter of label
 				sAttackLabel = StringManager.capitalize(sAttackLabel);
-				
+
 				-- If the anonymize option is on, then remove any label text within parentheses or brackets
 				if sOptANPC == "on" then
 					-- Strip out label information enclosed in ()
@@ -767,19 +770,19 @@ function parseAttackLine(rActor, sLine)
 				rAttack.label = sAttackLabel;
 				rAttack.count = nAttackCount;
 				rAttack.modifier = sAttackModifier or 0;
-				
+
 				rDamage.label = sAttackLabel;
-				
+
 				local bRanged = false;
 				local aTypeWords = StringManager.parseWords(string.lower(sAttackType));
-				for kWord, vWord in pairs(aTypeWords) do
+				for _,vWord in pairs(aTypeWords) do
 					if vWord == "ranged" then
 						bRanged = true;
 					elseif vWord == "touch" then
 						rAttack.touch = true;
 					end
 				end
-				
+
 				-- Determine attack type
 				if bRanged then
 					rAttack.range = "R";
@@ -793,14 +796,14 @@ function parseAttackLine(rActor, sLine)
 
 				-- Determine critical information
 				rAttack.crit = 20;
-				nCritStart, nCritEnd, sCritThreshold = string.find(sDamage, "/(%d+)%-20");
+				local sCritThreshold = sDamage:match("/(%d+)%-20");
 				if sCritThreshold then
 					rAttack.crit = tonumber(sCritThreshold) or 20;
 					if rAttack.crit < 2 or rAttack.crit > 20 then
 						rAttack.crit = 20;
 					end
 				end
-				
+
 				-- Determine damage clauses
 				rDamage.clauses = {};
 
@@ -820,7 +823,7 @@ function parseAttackLine(rActor, sLine)
 
 				for kClause, sClause in pairs(aClausesDamage) do
 					local aDamageAttrib = StringManager.split(sClause, "/", true);
-					
+
 					local aWordType = {};
 					local sDamageRoll, sDamageTypes = string.match(aDamageAttrib[1], "^([d%d%+%-%s]+)([%w%s,]*)");
 					if sDamageRoll then
@@ -830,23 +833,23 @@ function parseAttackLine(rActor, sLine)
 							end
 							table.insert(aWordType, sDamageTypes);
 						end
-						
+
 						local sCrit;
 						for nAttrib = 2, #aDamageAttrib do
 							sCrit, sDamageTypes = string.match(aDamageAttrib[nAttrib], "^x(%d)([%w%s,]*)");
 							if not sCrit then
 								sDamageTypes = string.match(aDamageAttrib[nAttrib], "^%d+%-20%s?([%w%s,]*)");
 							end
-							
+
 							if sDamageTypes then
 								table.insert(aWordType, sDamageTypes);
 							end
 						end
-						
+
 						local aWordDice, nWordMod = StringManager.convertStringToDice(sDamageRoll);
 						if #aWordDice > 0 or nWordMod ~= 0 then
 							local rDamageClause = { dice = {} };
-							for kDie, vDie in ipairs(aWordDice) do
+							for _,vDie in ipairs(aWordDice) do
 								table.insert(rDamageClause.dice, vDie);
 							end
 							rDamageClause.modifier = nWordMod;
@@ -857,14 +860,14 @@ function parseAttackLine(rActor, sLine)
 								rDamageClause.mult = 1;
 							end
 							rDamageClause.mult = tonumber(sCrit) or rDamageClause.mult;
-							
+
 							if not bRanged then
 								rDamageClause.stat = "strength";
 							end
 
 							local aDamageType = ActionDamageCore.getDamageTypeArray(table.concat(aWordType, ","));
 							if #aDamageType == 0 then
-								for kType, sType in ipairs(aImplicitDamageType) do
+								for _,sType in ipairs(aImplicitDamageType) do
 									table.insert(aDamageType, sType);
 								end
 							end
@@ -875,12 +878,12 @@ function parseAttackLine(rActor, sLine)
 								table.insert(aDamageType, "epic");
 							end
 							rDamageClause.dmgtype = table.concat(aDamageType, ",");
-							
+
 							table.insert(rDamage.clauses, rDamageClause);
 						end
 					end
 				end
-				
+
 				if #(rDamage.clauses) > 0 then
 					if bRanged then
 						local nDmgBonus = rDamage.clauses[1].modifier;
@@ -893,7 +896,7 @@ function parseAttackLine(rActor, sLine)
 					else
 						local nDmgBonus = rDamage.clauses[1].modifier;
 						local nStatBonus = ActorManager35E.getAbilityBonus(rActor, "strength");
-						
+
 						if (nStatBonus > 0) and (nDmgBonus > 0) then
 							if nDmgBonus >= math.floor(nStatBonus * 1.5) then
 								rDamage.statmult = 1.5;
@@ -927,7 +930,7 @@ function parseAttackLine(rActor, sLine)
 			aCurrentCombo = {};
 		end
 	end
-	
+
 	return rAttackRolls, rDamageRolls, rAttackCombos;
 end
 
@@ -1095,17 +1098,17 @@ end
 
 function calcBattleXP(nodeBattle)
 	local bPFMode = DataCommon.isPFRPG();
-	
+
 	if bPFMode then
 		local sTargetNPCList = LibraryData.getCustomData("battle", "npclist") or "npclist";
 
 		local nXP = 0;
 		for _, vNPCItem in ipairs(DB.getChildList(nodeBattle, sTargetNPCList)) do
-			local sClass, sRecord = DB.getValue(vNPCItem, "link", "", "");
+			local _,sRecord = DB.getValue(vNPCItem, "link", "", "");
 			if sRecord ~= "" then
 				local nodeNPC = DB.findNode(sRecord);
 				if nodeNPC then
-					local nXPNPC = getXPFromCR(DB.getValue(nodeNPC, "cr", 0));
+					local nXPNPC = CombatManager2.getXPFromCR(DB.getValue(nodeNPC, "cr", 0));
 					if nXPNPC >= 0 then
 						nXP = nXP + (DB.getValue(vNPCItem, "count", 0) * nXPNPC);
 					else
@@ -1118,19 +1121,19 @@ function calcBattleXP(nodeBattle)
 				end
 			end
 		end
-		
+
 		DB.setValue(nodeBattle, "exp", "number", nXP);
 	end
 end
-	
+
 function calcBattleCR(nodeBattle)
 	local bPFMode = DataCommon.isPFRPG();
-	
+
 	if bPFMode then
-		calcBattleXP(nodeBattle);
+		CombatManager2.calcBattleXP(nodeBattle);
 
 		local nXP = DB.getValue(nodeBattle, "exp", 0);
-		local nCR = getCRFromXP(nXP);
+		local nCR = CombatManager2.getCRFromXP(nXP);
 		DB.setValue(nodeBattle, "level", "number", nCR);
 	end
 end

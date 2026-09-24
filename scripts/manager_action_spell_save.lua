@@ -1,20 +1,20 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
 OOB_MSGTYPE_APPLYSAVEVS = "applysavevs";
 
 function onInit()
-	OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_APPLYSAVEVS, handleApplySaveVs);
+	OOBManager.registerOOBMsgHandler(ActionSpellSave.OOB_MSGTYPE_APPLYSAVEVS, ActionSpellSave.handleApplySaveVs);
 
 	ActionsManager.registerTargetingHandler("spellsave", ActionCore.onTargeting);
 
-	ActionsManager.registerModHandler("castsave", modSaveVs);
-	ActionsManager.registerModHandler("spellsave", modSaveVs);
-	
-	ActionsManager.registerResultHandler("castsave", onCastSaveVs);
-	ActionsManager.registerResultHandler("spellsave", onSpellSaveVs);
+	ActionsManager.registerModHandler("castsave", ActionSpellSave.modSaveVs);
+	ActionsManager.registerModHandler("spellsave", ActionSpellSave.modSaveVs);
+
+	ActionsManager.registerResultHandler("castsave", ActionSpellSave.onCastSaveVs);
+	ActionsManager.registerResultHandler("spellsave", ActionSpellSave.onSpellSaveVs);
 end
 
 function notifyApplySaveVs(rSource, rTarget, rRoll)
@@ -34,7 +34,7 @@ function performSaveVsRoll(rSource, rTarget, rSaveVsRoll)
 	if not rSaveVsRoll then
 		return;
 	end
-	local sSaveShort, sSaveDC = (rSaveVsRoll.sDesc or ""):match("%[(%w+) DC (%d+)%]");
+	local sSaveShort,_ = (rSaveVsRoll.sDesc or ""):match("%[(%w+) DC (%d+)%]");
 	if not sSaveShort then
 		return;
 	end
@@ -47,14 +47,14 @@ function performSaveVsRoll(rSource, rTarget, rSaveVsRoll)
 	rRoll.bVsSave = true;
 	rRoll.sSaveDesc = rSaveVsRoll.sDesc;
 	rRoll.bSecret = rSaveVsRoll.bSecret;
-	rRoll.nTarget = rSaveVsRoll.nMod; 
+	rRoll.nTarget = rSaveVsRoll.nMod;
 	rRoll.bRemoveOnMiss = rSaveVsRoll.bRemoveOnMiss;
 	rRoll.tActionTags = rSaveVsRoll.tActionTags;
 
 	-- Legacy (2026-08)
 	rRoll.sSource = ActorManager.getCTNodeName(rSource);
 
-	ActionsManager.performAction(draginfo, rTarget, rRoll);
+	ActionsManager.performAction(nil, rTarget, rRoll);
 end
 
 function getSaveVsRoll(rActor, rAction)
@@ -63,26 +63,15 @@ function getSaveVsRoll(rActor, rAction)
 		sDesc = ActionCore.encodeActionText(rAction, "action_savevs_tag"),
 		aDice = {},
 		nMod = (rAction.savemod or 0),
+		tActionTags = rAction.tActionTags,
 	};
 
 	if rAction.save == "fortitude" then
-		if rAction.bCheckDC then
-			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, "[FORT vs Check]");
-		else
-			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[FORT DC %d]", rAction.savemod));
-		end
+		rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[FORT DC %d]", rAction.savemod));
 	elseif rAction.save == "reflex" then
-		if rAction.bCheckDC then
-			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, "[REF vs Check]");
-		else
-			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[REF DC %d]", rAction.savemod));
-		end
+		rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[REF DC %d]", rAction.savemod));
 	elseif rAction.save == "will" then
-		if rAction.bCheckDC then
-			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, "[WILL vs Check]");
-		else
-			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[WILL DC %d]", rAction.savemod));
-		end
+		rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[WILL DC %d]", rAction.savemod));
 	end
 
 	if rAction.dcstat then
@@ -101,12 +90,11 @@ function getSaveVsRoll(rActor, rAction)
 		rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, EffectManager.buildEffectOutput(nDCEffectMod));
 	end
 
-	rRoll.tActionTags = rAction.tActionTags;
-
 	return rRoll;
 end
 
-function modSaveVs(rSource, rTarget, rRoll)
+-- modSaveVs(rSource, rTarget, rRoll)
+function modSaveVs(rSource, _, rRoll)
 	if rSource then
 		local sActionStat = nil;
 		local sModStat = string.match(rRoll.sDesc, "%[MOD:(%w+)%]");
@@ -125,7 +113,7 @@ end
 
 function onCastSaveVs(rSource, rTarget, rRoll)
 	if rTarget then
-		local sSaveShort, sSaveDC = string.match(rRoll.sDesc, "%[(%w+) DC (%d+)%]")
+		local sSaveShort,_ = string.match(rRoll.sDesc, "%[(%w+) DC (%d+)%]")
 		if sSaveShort then
 			local sSave = DataCommon.save_stol[sSaveShort];
 			if sSave then

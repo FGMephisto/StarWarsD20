@@ -1,24 +1,24 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
 OOB_MSGTYPE_APPLYINIT = "applyinit";
 
 function onInit()
-	OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_APPLYINIT, handleApplyInit);
+	OOBManager.registerOOBMsgHandler(ActionInit.OOB_MSGTYPE_APPLYINIT, ActionInit.handleApplyInit);
 
-	ActionsManager.registerModHandler("init", modRoll);
-	ActionsManager.registerResultHandler("init", onResolve);
+	ActionsManager.registerModHandler("init", ActionInit.modRoll);
+	ActionsManager.registerResultHandler("init", ActionInit.onResolve);
 end
 
 function notifyApplyInit(rSource, nTotal)
 	if not rSource then
 		return;
 	end
-	
+
 	local msgOOB = {
-		type = OOB_MSGTYPE_APPLYINIT,
+		type = ActionInit.OOB_MSGTYPE_APPLYINIT,
 		nTotal = nTotal,
 		sSourceNode = ActorManager.getCreatureNodeName(rSource),
 	};
@@ -35,7 +35,7 @@ function handleApplyInit(msgOOB)
 end
 
 function performRoll(draginfo, rActor, bSecretRoll)
-	local rRoll = getRoll(rActor, bSecretRoll);
+	local rRoll = ActionInit.getRoll(rActor, bSecretRoll);
 	ActionsManager.performAction(draginfo, rActor, rRoll);
 end
 function getRoll(rActor, bSecretRoll)
@@ -46,15 +46,24 @@ function getRoll(rActor, bSecretRoll)
 		nMod = 0,
 		bSecret = bSecretRoll,
 	};
-	
+
+	local nodeActor = ActorManager.getCreatureNode(rActor);
+	if nodeActor then
+		if ActorManager.isPC(rActor) then
+			rRoll.nMod = DB.getValue(nodeActor, "initiative.total", 0);
+		else
+			rRoll.nMod = DB.getValue(nodeActor, "init", 0);
+		end
+	end
+
 	ActionInit.resolveRollAbility(rActor, rRoll);
 	if not StringManager.contains({ "", "dexterity" }, (rRoll.sAbility or "")) then
-		local sAbilityEffect = DataCommon.ability_ltos[sAbility];
+		local sAbilityEffect = DataCommon.ability_ltos[rRoll.sAbility];
 		if sAbilityEffect then
 			rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, string.format("[MOD:%s]", sAbilityEffect));
 		end
 	end
-	
+
 	return rRoll;
 end
 
@@ -79,14 +88,15 @@ function applyStandardEffectsToRollMod(rSource, _, rRoll)
 	end
 end
 
-function onResolve(rSource, rTarget, rRoll)
+-- onResolve(rSource, rTarget, rRoll)
+function onResolve(rSource, _, rRoll)
 	local rMessage = ActionsManager.createActionMessage(rSource, rRoll);
 	Comm.deliverChatMessage(rMessage);
-	
+
 	ActionInit.notifyApplyInit(rSource, ActionsManager.total(rRoll));
 	ActionInit.applyHRFFOption(rSource);
 end
-function applyHRFFOption(rActor, nInit)
+function applyHRFFOption(rActor)
 	if not rActor then
 		return;
 	end

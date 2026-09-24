@@ -341,8 +341,8 @@ function convertTable16(vTable)
 			if vResults then
 				for _,vResult in ipairs(DB.getChildList(vResults)) do
 					local sClass, sRecord = DB.getValue(vResult, "resultlink", "", "");
-					sRecord = sRecord:gsub("library\.d20monsters\.entries\.", "reference\.npcdata\.");
-					sRecord = sRecord:gsub("library\.PFBestiary\.entries\.", "reference\.npcdata\.");
+					sRecord = sRecord:gsub("library%.d20monsters%.entries%.", "reference.npcdata.");
+					sRecord = sRecord:gsub("library%.PFBestiary%.entries%.", "reference.npcdata.");
 					DB.setValue(vResult, "resultlink", "windowreference", sClass, sRecord);
 				end
 			end
@@ -367,8 +367,8 @@ function convertEncounter16(vEncounter)
 	if vNPCs then
 		for _,vNPC in ipairs(DB.getChildList(vNPCs)) do
 			local sClass, sRecord = DB.getValue(vNPC, "link", "", "");
-			sRecord = sRecord:gsub("library\.d20monsters\.entries\.", "reference\.npcdata\.");
-			sRecord = sRecord:gsub("library\.PFBestiary\.entries\.", "reference\.npcdata\.");
+			sRecord = sRecord:gsub("library%.d20monsters%.entries%.", "reference.npcdata.");
+			sRecord = sRecord:gsub("library%.PFBestiary%.entries%.", "reference.npcdata.");
 			DB.setValue(vNPC, "link", "windowreference", sClass, sRecord);
 		end
 	end

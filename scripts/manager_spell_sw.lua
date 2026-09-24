@@ -883,7 +883,7 @@ function getSpellClassNodeFromAction(nodeAction)
 	return nil;
 end
 
-function onSpellAction(draginfo, nodeAction, sSubRoll) -- Adjusted
+function onSpellAction(draginfo, nodeAction, sSubRoll)
 	if not nodeAction then
 		return;
 	end
@@ -899,7 +899,7 @@ function onSpellAction(draginfo, nodeAction, sSubRoll) -- Adjusted
 	local rCustom = nil;
 	if rAction.type == "cast" then
 		if not rAction.subtype then
-			table.insert(rRolls, ActionSpell.getSpellCastRoll(rActor, rAction));
+			table.insert(rRolls, ActionCast.getRoll(rActor, rAction));
 		end
 		
 		if not rAction.subtype or rAction.subtype == "atk" then

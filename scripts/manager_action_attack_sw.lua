@@ -184,6 +184,7 @@ function getGrappleRoll(rActor, rAction)
 	rRoll.sType = "grapple";
 	rRoll.aDice = DiceRollManager.getActorDice({ "d20" }, rActor);
 	rRoll.nMod = rAction.modifier or 0;
+	rRoll.sRange = rAction.range;
 	
 	if DataCommon.isPFRPG() then
 		rRoll.sDesc = ActionCore.encodeActionText(rAction, "action_cm_tag");
@@ -865,7 +866,7 @@ function onAttackResolve(rSource, rTarget, rRoll, rMessage)
 		if rRoll.bCritThreat then
 			local rCritConfirmRoll = {
 				sType = "critconfirm",
-				aDice = DiceRollManager.getActorDice({ "d20" }, rActor),
+				aDice = DiceRollManager.getActorDice({ "d20" }, rSource),
 				bTower = rRoll.bTower,
 				bSecret = rRoll.bSecret,
 			};

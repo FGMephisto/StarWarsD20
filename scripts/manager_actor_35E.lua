@@ -1,7 +1,9 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
+
+--luacheck: ignore 561
 
 function onInit()
 	GameManager.setRecordFieldMap("", "hptotal", "hp");
@@ -22,13 +24,13 @@ end
 
 --
 --	HEALTH
--- 
+--
 
--- NOTE: Always default to using CT node as primary to make sure 
+-- NOTE: Always default to using CT node as primary to make sure
 --		that all bars and statuses are synchronized in combat tracker
---		(Cross-link network updates between PC and CT fields can occur in either order, 
+--		(Cross-link network updates between PC and CT fields can occur in either order,
 --		depending on where the scripts or end user updates.)
--- NOTE 2: We can not use default effect checking in this function; 
+-- NOTE 2: We can not use default effect checking in this function;
 -- 		as it will cause endless loop with conditionals that check health
 function getWoundPercent(rActor)
 	local nHP = GameManager.getRecordFieldValueLinked(rActor, "hptotal", 0);
@@ -52,7 +54,7 @@ function getWoundPercent(rActor)
 		sStatus = ActorHealthManager.STATUS_DEAD;
 	elseif nPercentLethal > 1 then
 		local nDying = GameSystem.getDeathThreshold(rActor);
-		
+
 		if (nWounds - nHP) < nDying then
 			sStatus = ActorHealthManager.STATUS_DYING;
 		else
@@ -67,11 +69,11 @@ function getWoundPercent(rActor)
 	else
 		sStatus = ActorHealthManager.getDefaultStatusFromWoundPercent(nPercentNonlethal);
 	end
-	
+
 	return nPercentNonlethal, sStatus, nPercentLethal;
 end
 function getPCSheetWoundColor(nodePC)
-	local nPercentNonlethal, sStatus, nPercentLethal = ActorManager35E.getWoundPercent(nodePC);
+	local nPercentNonlethal, _, nPercentLethal = ActorManager35E.getWoundPercent(nodePC);
 
 	if nPercentLethal > 1 then
 		return ColorManager.getUIColor("health_dyingordead");
@@ -97,7 +99,7 @@ function getAbilityScore(rActor, sAbility, rEffect)
 	if not nodeActor then
 		return 0;
 	end
-	
+
 	local sShort = sAbility:sub(1,3):lower();
 	if ActorManager.isPC(rActor) then
 		if sShort == "lev" or sShort == "lvl" then
@@ -159,14 +161,14 @@ function getAbilityScore(rActor, sAbility, rEffect)
 			return DB.getValue(nodeActor, "charisma", 0);
 		end
 	end
-	
+
 	return 0;
 end
 function getAbilityDamage(rActor, sAbility)
 	if not sAbility then
 		return 0;
 	end
-	
+
 	if not ActorManager.isPC(rActor) then
 		return 0;
 	end
@@ -189,14 +191,14 @@ function getAbilityDamage(rActor, sAbility)
 	elseif sShort == "cha" then
 		return DB.getValue(nodeActor, "abilities.charisma.damage", 0);
 	end
-	
+
 	return 0;
 end
 function getAbilityBonus(rActor, sStat, rEffect)
 	if not rActor or ((sStat or "") == "") then
 		return 0;
 	end
-	
+
 	-- CHECK HALF/DOUBLE MODIFIERS
 	local bHalf = false;
 	local bDouble = false;
@@ -214,14 +216,14 @@ function getAbilityBonus(rActor, sStat, rEffect)
 	if nStatScore < 0 then
 		return 0;
 	end
-	
+
 	local nStatVal = 0;
 	if StringManager.contains(DataCommon.abilities, sStat) then
 		if ActorManager.isPC(rActor) then
 			local nodeActor = ActorManager.getCreatureNode(rActor);
 			if nodeActor then
 				nStatVal = nStatVal + DB.getValue(nodeActor, "abilities." .. sStat .. ".bonusmodifier", 0);
-				
+
 				local nAbilityDamage = DB.getValue(nodeActor, "abilities." .. sStat .. ".damage", 0);
 				if DataCommon.isPFRPG() then
 					if nAbilityDamage >= 0 then
@@ -237,7 +239,7 @@ function getAbilityBonus(rActor, sStat, rEffect)
 	else
 		nStatVal = nStatScore;
 	end
-	
+
 	-- APPLY HALF/DOUBLE MODIFIERS
 	if bDouble then
 		nStatVal = nStatVal * 2;
@@ -285,7 +287,8 @@ function getEffectSpellDC(rActor, rEffect)
 	local nDC = 10 + ActorManager35E.getAbilityBonus(rActor, sAbility) + DB.getValue(nodeSpellClass, "dc.misc", 0);
 	return nDC;
 end
-function getEffectSpellLevel(rActor, rEffect)
+-- getEffectSpellLevel(rActor, rEffect)
+function getEffectSpellLevel(_, rEffect)
 	if rEffect and rEffect.nodeAction then
 		local nodeSpell = DB.getChild(rEffect.nodeAction, "...");
 		local sSpellLevel = DB.getName(DB.getChild(nodeSpell, "...")):match("level(%d+)");
@@ -301,7 +304,8 @@ end
 --	DEFENSES
 --
 
-function getSpellDefense(rAttacker, rDefender)
+-- getSpellDefense(rAttacker, rDefender)
+function getSpellDefense(_, rDefender)
 	local nSR = 0;
 
 	if ActorManager.isPC(rDefender) then
@@ -349,9 +353,9 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 		rRoll.nMissChance = 0;
 		return rRoll.nDefenseVal, rRoll.nAtkEffectsBonus, rRoll.nDefEffectsBonus, rRoll.nMissChance;
 	end
-	
+
 	local sAttack = rRoll.sDesc;
-	
+
 	-- DETERMINE ATTACK TYPE AND DEFENSE
 	local sAttackType = ActionAttackCore.decodeRangeText(sAttack);
 	local bOpportunity = sAttack:match("%[OPPORTUNITY%]");
@@ -361,10 +365,11 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 	local bConceal = sAttack:match("%[CONCEAL%]");
 	local bTotalConceal = sAttack:match("%[TOTAL CONC%]");
 	local bAttackerBlinded = sAttack:match("%[BLINDED%]");
+	local bEtherealConceal = false;
 
 	-- Determine the defense database node name
-	local nDefense = 10;
-	local nFlatFootedMod = 0;
+	local nDefense;
+	local nFlatFootedMod;
 	local nTouchMod = 0;
 	local sDefenseStat = "dexterity";
 	local sDefenseStat2 = "";
@@ -414,9 +419,9 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				if sFlatFootedAC then
 					nFlatFootedMod = nDefense - tonumber(sFlatFootedAC);
 				else
-					nFlatFootedMod = getAbilityBonus(rDefender, sDefenseStat);
+					nFlatFootedMod = ActorManager35E.getAbilityBonus(rDefender, sDefenseStat);
 				end
-				
+
 				local sTouchAC = string.match(sAC, "touch (%d+)");
 				if sTouchAC then
 					nTouchMod = nDefense - tonumber(sTouchAC);
@@ -429,7 +434,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				else
 					nDefense = 10;
 				end
-				
+
 				local sAC = DB.getValue(nodeDefender, "ac", "");
 				local nAC = tonumber(string.match(sAC, "^%s*(%d+)")) or 10;
 
@@ -437,7 +442,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				if sFlatFootedAC then
 					nFlatFootedMod = nAC - (tonumber(sFlatFootedAC) or 10);
 				else
-					nFlatFootedMod = getAbilityBonus(rDefender, sDefenseStat);
+					nFlatFootedMod = ActorManager35E.getAbilityBonus(rDefender, sDefenseStat);
 				end
 			end
 		else
@@ -445,8 +450,8 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 		end
 	end
 
-	nDefenseStatMod = getAbilityBonus(rDefender, sDefenseStat) + getAbilityBonus(rDefender, sDefenseStat2);
-	
+	local nDefenseStatMod = ActorManager35E.getAbilityBonus(rDefender, sDefenseStat) + ActorManager35E.getAbilityBonus(rDefender, sDefenseStat2);
+
 	-- MAKE SURE FLAT-FOOTED AND TOUCH ADJUSTMENTS ARE POSITIVE
 	if nTouchMod < 0 then
 		nTouchMod = 0;
@@ -454,7 +459,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 	if nFlatFootedMod < 0 then
 		nFlatFootedMod = 0;
 	end
-	
+
 	-- APPLY FLAT-FOOTED AND TOUCH ADJUSTMENTS
 	if bTouch then
 		nDefense = nDefense - nTouchMod;
@@ -462,7 +467,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 	if bFlatFooted then
 		nDefense = nDefense - nFlatFootedMod;
 	end
-	
+
 	-- EFFECT MODIFIERS
 	local nDefenseEffectMod = 0;
 	local nMissChance = 0;
@@ -471,12 +476,11 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 		local bCombatAdvantage = false;
 		local bZeroAbility = false;
 		local nBonusAC = 0;
-		local nBonusStat = 0;
 		local nBonusSituational = 0;
 
 		local bPFMode = DataCommon.isPFRPG();
-		
-		-- BUILD ATTACK FILTER 
+
+		-- BUILD ATTACK FILTER
 		local tAttackFilter = ActionCore.buildEffectFilter({ sRange = sAttackType, bOpportunity = bOpportunity, });
 
 		-- CHECK IF COMBAT ADVANTAGE ALREADY SET BY ATTACKER EFFECT
@@ -484,11 +488,9 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 			bCombatAdvantage = true;
 		end
 
-		local tAttEffData = { rTarget = rDefender, bTargetedOnly = true, tActionTags = rRoll.tActionTags, };
 		local tDefEffData = { rTarget = rAttacker, tActionTags = rRoll.tActionTags, };
-		local tAttFilterEffData = { rTarget = rDefender, bTargetedOnly = true, tFilter = tAttackFilter, tActionTags = rRoll.tActionTags, };
 		local tDefFilterEffData = { rTarget = rAttacker, tFilter = tAttackFilter, tActionTags = rRoll.tActionTags, };
-		
+
 		-- GET DEFENDER SITUATIONAL MODIFIERS - GENERAL
 		if EffectManager.hasCondition(rDefender, "Blinded") then
 			nBonusSituational = nBonusSituational - 2;
@@ -506,11 +508,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				not ActorManager35E.hasRollSpecialAbility(rDefender, "Uncanny Dodge") then
 			bCombatAdvantage = true;
 		end
-		if EffectManager.hasCondition(rDefender, "Climbing") then
-			bCombatAdvantage = true;
-		end
-		if (EffectManager.hasCondition(rDefender, "Running") or EffectManager.hasCondition(rDefender, "Run")) and
-				not ActorManager35E.hasFeat(rDefender, "Run") then
+		if EffectManager.hasCondition(rDefender, "Climbing") or EffectManager.hasCondition(rDefender, "Running") then
 			bCombatAdvantage = true;
 		end
 		if EffectManager.hasCondition(rDefender, "Pinned") then
@@ -527,8 +525,8 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				bCombatAdvantage = true;
 			end
 		end
-		if EffectManager.hasCondition(rDefender, "Helpless") or 
-				EffectManager.hasCondition(rDefender, "Paralyzed") or 
+		if EffectManager.hasCondition(rDefender, "Helpless") or
+				EffectManager.hasCondition(rDefender, "Paralyzed") or
 				EffectManager.hasCondition(rDefender, "Petrified") or
 				EffectManager.hasCondition(rDefender, "Unconscious") then
 			if sAttackType == "M" then
@@ -536,7 +534,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 			end
 			bZeroAbility = true;
 		end
-		if EffectManager.hasCondition(rDefender, "Kneeling") or 
+		if EffectManager.hasCondition(rDefender, "Kneeling") or
 				EffectManager.hasCondition(rDefender, "Sitting") then
 			if sAttackType == "M" then
 				nBonusSituational = nBonusSituational - 2;
@@ -560,14 +558,16 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 			end
 			bCombatAdvantage = true;
 		end
-		if (EffectManager.hasText(rDefender, "Ethereal") and not EffectManager.hasText(rAttacker, "Ethereal"))
-				or EffectManager.hasText(rDefender, "Invisible", tDefEffData) then
+		if (EffectManager.hasText(rDefender, "Ethereal") and not EffectManager.hasText(rAttacker, "Ethereal")) then
+			bTotalConceal = true;
+			bEtherealConceal = true;
+		elseif EffectManager.hasText(rDefender, "Invisible", tDefEffData) then
 			bTotalConceal = true;
 		end
-		
+
 		-- DETERMINE EXISTING AC MODIFIER TYPES
-		local aExistingBonusByType = getArmorComps(rDefender);
-		
+		local aExistingBonusByType = ActorManager35E.getArmorComps(rDefender);
+
 		-- GET DEFENDER ALL DEFENSE MODIFIERS
 		local aIgnoreEffects = {};
 		if bTouch then
@@ -583,8 +583,23 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 			table.insert(aIgnoreEffects, "dodge");
 		end
 		if rRoll.sType == "grapple" then
+			table.insert(aIgnoreEffects, "alchemical");
+			table.insert(aIgnoreEffects, "armor");
+			table.insert(aIgnoreEffects, "armorenhancement");
+			table.insert(aIgnoreEffects, "competence");
+			table.insert(aIgnoreEffects, "enhancement");
+			table.insert(aIgnoreEffects, "natural");
+			table.insert(aIgnoreEffects, "naturalenhancement");
+			table.insert(aIgnoreEffects, "naturalsize");
+			table.insert(aIgnoreEffects, "racial");
+			table.insert(aIgnoreEffects, "resistance");
+			table.insert(aIgnoreEffects, "shield");
+			table.insert(aIgnoreEffects, "shieldenhancement");
 			table.insert(aIgnoreEffects, "size");
+			table.insert(aIgnoreEffects, "trait");
 		end
+		-- NOTE: For grapple; only these AC bonuses are added per rules:
+		--			circumstance, deflection, dodge, insight, luck, morale, profane, and sacred
 		for k,v in pairs(EffectManager.getBonusData(rDefender, "AC", tDefFilterEffData)) do
 			if not StringManager.contains(aIgnoreEffects, k) then
 				local sBonusType = DataCommon.actypes[k];
@@ -643,14 +658,14 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				nBonusAC = nBonusAC + nPFMod;
 			end
 		end
-		
+
 		-- GET DEFENDER DEFENSE STAT MODIFIERS
 		local nBonusStat = 0;
 		local nBonusStat1 = ActorManagerD20.getAbilityEffectsBonus(rDefender, sDefenseStat);
 		if (nBonusStat1 > 0) then
 			local nMaxStatBonus = EncumbranceManager35E.getDefenseMaxStatBonus(rDefender);
 			if nMaxStatBonus then
-				local nCurrentStatBonus = getAbilityBonus(rDefender, sDefenseStat);
+				local nCurrentStatBonus = ActorManager35E.getAbilityBonus(rDefender, sDefenseStat);
 				nBonusStat1 = math.max(nBonusStat1, math.max(nMaxStatBonus - nCurrentStatBonus, 0));
 			end
 		end
@@ -674,7 +689,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				if nDefenseStatMod > 0 then
 					nBonusStat = math.min(nDefenseStatMod + nBonusStat, 0);
 				end
-				
+
 			-- IF POSITIVE AND AC STAT PENALTIES, THEN ONLY APPLY UP TO AC STAT PENALTIES
 			else
 				if nDefenseStatMod < 0 then
@@ -684,15 +699,15 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				end
 			end
 		end
-		
+
 		-- HANDLE NEGATIVE LEVELS
 		if rRoll.sType == "grapple" then
-			local nNegLevelMod, nNegLevelCount = EffectManager.getBonusMod(rSource, "NLVL");
+			local nNegLevelMod, nNegLevelCount = EffectManager.getBonusMod(rDefender, "NLVL");
 			if nNegLevelCount > 0 then
 				nBonusSituational = nBonusSituational - nNegLevelMod;
 			end
 		end
-		
+
 		-- HANDLE DEXTERITY MODIFIER REMOVAL
 		if bZeroAbility then
 			if bFlatFooted then
@@ -718,7 +733,7 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 				end
 			end
 		end
-		
+
 		-- GET DEFENDER SITUATIONAL MODIFIERS - CONCEALMENT
 		if bTotalConceal or bAttackerBlinded or EffectManager.hasTextOrTag(rDefender, "TCONC", tDefFilterEffData) then
 			nMissChance = 50;
@@ -732,17 +747,17 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 		-- ADDITIONAL CONCEALMENT EFFECTS
 		nMissChance = math.max(nMissChance, EffectManager.getMaxMod(rDefender, "VCONC", tDefFilterEffData) or 0);
 		nMissChance = math.max(nMissChance, EffectManager.getMaxMod(rAttacker, "@VCONC", { rTarget = rDefender, tFilter = tAttackFilter, tActionTags = rRoll.tActionTags, }) or 0);
-		
+
 		-- ADD IN EFFECT MODIFIERS
 		nDefenseEffectMod = nBonusAC + nBonusStat + nBonusSituational;
-	
+
 	-- NO DEFENDER SPECIFIED, SO JUST LOOK AT THE ATTACK ROLL MODIFIERS
 	else
 		if bTotalConceal or bAttackerBlinded then
 			nMissChance = 50;
 		elseif bConceal then
 			nMissChance = 20;
-		elseif not bPFMode and not sAttack:match("%[GHOST TOUCH%]") and sAttack:match("%[INCORPOREAL%]") then
+		elseif not DataCommon.isPFRPG() and not sAttack:match("%[GHOST TOUCH%]") and sAttack:match("%[INCORPOREAL%]") then
 			nMissChance = 50;
 		end
 
@@ -750,12 +765,13 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 	end
 
 	nDefenseEffectMod = nDefenseEffectMod + ActorManager35E.getSizeEffectsBonusForDefender(rDefender, rRoll);
-	
+
 	-- Finalize calculated roll data
 	rRoll.nDefenseVal = nDefense;
 	rRoll.nAtkEffectsBonus = 0;
 	rRoll.nDefEffectsBonus = nDefenseEffectMod;
 	rRoll.nMissChance = nMissChance;
+	rRoll.bEtherealConceal = bEtherealConceal;
 
 	-- Return the final defense value
 	-- LEGACY SUPPORT
@@ -768,7 +784,7 @@ function getArmorComps(rActor)
 	end
 
 	local tComps = {};
-	
+
 	if ActorManager.isPC(rActor) then
 		local nACBonusComp = DB.getValue(nodeActor, "ac.sources.armor", 0);
 		if nACBonusComp ~= 0 then
@@ -780,11 +796,11 @@ function getArmorComps(rActor)
 		end
 		local sAbility = DB.getValue(nodeActor, "ac.sources.ability", "");
 		if DataCommon.ability_ltos[sAbility] then
-			tComps[DataCommon.ability_ltos[sAbility]] = getAbilityBonus(rActor, sAbility);
+			tComps[DataCommon.ability_ltos[sAbility]] = ActorManager35E.getAbilityBonus(rActor, sAbility);
 		end
 		local sAbility2 = DB.getValue(nodeActor, "ac.sources.ability2", "");
 		if DataCommon.ability_ltos[sAbility2] then
-			tComps[DataCommon.ability_ltos[sAbility2]] = getAbilityBonus(rActor, sAbility2);
+			tComps[DataCommon.ability_ltos[sAbility2]] = ActorManager35E.getAbilityBonus(rActor, sAbility2);
 		end
 		nACBonusComp = DB.getValue(nodeActor, "ac.sources.size", 0);
 		if nACBonusComp ~= 0 then
@@ -822,7 +838,7 @@ function getArmorComps(rActor)
 				if sACCompType and nACCompBonus ~= 0 then
 					sACCompType = sACCompType:gsub("[+-]%d+", "");
 					sACCompType = StringManager.trim(sACCompType);
-					
+
 					if DataCommon.actypes[sACCompType] then
 						tComps[DataCommon.actypes[sACCompType]] = nACCompBonus;
 						nCompTotal = nCompTotal + nACCompBonus;
@@ -856,6 +872,7 @@ function getSizeEffectsBonusForDefender(rDefender, rRoll)
 		return 0;
 	end
 
+	local nEffectBonus;
 	if rRoll.sType == "grapple" then
 		-- Larger grants bonus; Smaller grants penalty
 		if DataCommon.isPFRPG() then

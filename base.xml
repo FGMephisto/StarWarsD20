@@ -5,7 +5,7 @@
   attribution and copyright information.
 -->
 
-<root version="3.0" release="18" logo="logo.png">
+<root version="3.0" release="19" logo="logo.png">
 	<announcement text="Star Wars D20 ruleset (v2026-09-16) for Fantasy Grounds.\nThe ruleset uses icons made by Lorc available on game-icons.net." font="emotefont" icon="rulesetlogo_CoreRPG" />
 
 	<!-- Attributes -->
@@ -111,6 +111,7 @@
 	
 	<script name="ActionAbility" file="scripts/manager_action_ability_sw.lua" />
 	<script name="ActionAttack" file="scripts/manager_action_attack_sw.lua" />
+	<script name="ActionCast" file="scripts/manager_action_cast.lua" />
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
 	<script name="ActionInit" file="scripts/manager_action_init.lua" />
 	<script name="ActionSkill" file="scripts/manager_action_skill_sw.lua" />

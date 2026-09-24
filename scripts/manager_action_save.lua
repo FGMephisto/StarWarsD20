@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -8,8 +8,8 @@ OOB_MSGTYPE_APPLYSAVE = "applysave";
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionSave.OOB_MSGTYPE_APPLYSAVE, ActionSave.handleApplySave);
 
-	ActionsManager.registerModHandler("save", modSave);
-	ActionsManager.registerResultHandler("save", onSave);
+	ActionsManager.registerModHandler("save", ActionSave.modSave);
+	ActionsManager.registerResultHandler("save", ActionSave.onSave);
 end
 
 function notifyApplySave(rSource, rRoll)
@@ -29,8 +29,8 @@ function handleApplySave(msgOOB)
 end
 
 function performPartySheetRoll(draginfo, rActor, sSave)
-	local rRoll = getRoll(rActor, sSave);
-	
+	local rRoll = ActionSave.getRoll(rActor, sSave);
+
 	local nTargetDC = DB.getValue("partysheet.savedc", 0);
 	if nTargetDC == 0 then
 		nTargetDC = nil;
@@ -45,7 +45,7 @@ function performPartySheetRoll(draginfo, rActor, sSave)
 end
 
 function performRoll(draginfo, rActor, sSave)
-	local rRoll = getRoll(rActor, sSave);
+	local rRoll = ActionSave.getRoll(rActor, sSave);
 	ActionsManager.performAction(draginfo, rActor, rRoll);
 end
 
@@ -54,7 +54,7 @@ function getRoll(rActor, sSave)
 	rRoll.sType = "save";
 	rRoll.aDice = DiceRollManager.getActorDice({ "d20" }, rActor);
 	rRoll.nMod = 0;
-	
+
 	-- Look up actor specific information
 	local sAbility = nil;
 	local nodeActor = ActorManager.getCreatureNode(rActor);
@@ -79,16 +79,17 @@ function getRoll(rActor, sSave)
 			end
 		end
 	end
-	
+
 	return rRoll;
 end
 
-function modSave(rSource, rTarget, rRoll)
+-- modSave(rSource, rTarget, rRoll)
+function modSave(rSource, _, rRoll)
 	local bEffects = false;
 	local aAddDesc = {};
 	local aAddDice = {};
 	local nAddMod = 0;
-	
+
 	-- Determine save type
 	local sSave = ActionSaveCore.decodeLabelText(rRoll.sDesc):lower();
 
@@ -114,13 +115,13 @@ function modSave(rSource, rTarget, rRoll)
 				sActionStat = "wisdom";
 			end
 		end
-		
+
 		-- Build save filter
 		local aSaveFilter = {};
 		if (sSave or "") ~= "" then
 			table.insert(aSaveFilter, sSave);
 		end
-		
+
 		-- Determine flatfooted status
 		local bFlatfooted = false;
 		local bCA = false;
@@ -131,10 +132,6 @@ function modSave(rSource, rTarget, rRoll)
 			bCA = ModifierManager.getKey("ATT_CA");
 		end
 		if EffectManager.hasCondition(rSource, "Flat-Footed") or EffectManager.hasCondition(rSource, "Flatfooted") then
-			bFlatfooted = true;
-		end
-		if (EffectManager.hasCondition(rSource, "Running") or EffectManager.hasCondition(rSource, "Run")) and
-				not ActorManager35E.hasFeat(rSource, "Run") then
 			bFlatfooted = true;
 		end
 		if bFlatfooted and ActorManager35E.hasRollSpecialAbility(rSource, "Uncanny Dodge") then
@@ -188,7 +185,7 @@ function modSave(rSource, rTarget, rRoll)
 		end
 
 		-- Get condition modifiers
-		if EffectManager.hasCondition(rSource, "Frightened") or 
+		if EffectManager.hasCondition(rSource, "Frightened") or
 				EffectManager.hasCondition(rSource, "Panicked") or
 				EffectManager.hasCondition(rSource, "Shaken") then
 			nAddMod = nAddMod - 2;
@@ -212,7 +209,7 @@ function modSave(rSource, rTarget, rRoll)
 			bEffects = true;
 			nAddMod = nAddMod + nBonusStat;
 		end
-		
+
 		-- Get negative levels
 		local nNegLevelMod, nNegLevelCount = EffectManager.getBonusMod(rSource, "NLVL");
 		if nNegLevelCount > 0 then
@@ -228,7 +225,7 @@ function modSave(rSource, rTarget, rRoll)
 			table.insert(aAddDesc, "[CA]");
 		end
 	end
-	
+
 	DiceRollManager.addRollEffectDiceMod(rSource, rRoll, aAddDice, nAddMod);
 	if bEffects then
 		table.insert(aAddDesc, EffectManager.buildEffectDiceModOutput(aAddDice, nAddMod));
@@ -238,10 +235,11 @@ function modSave(rSource, rTarget, rRoll)
 	end
 end
 
-function onSave(rSource, rTarget, rRoll)
+-- onSave(rSource, rTarget, rRoll)
+function onSave(rSource, _, rRoll)
 	local rMessage = ActionsManager.createActionMessage(rSource, rRoll);
 	Comm.deliverChatMessage(rMessage);
-	
+
 	if rRoll.nTarget then
 		if #(rRoll.aDice) > 0 then
 			local nFirstDie = rRoll.aDice[1].result or 0;
@@ -259,14 +257,14 @@ function onSave(rSource, rTarget, rRoll)
 				rRoll.sResult = "failure";
 			end
 		end
-		notifyApplySave(rSource, rRoll);
+		ActionSave.notifyApplySave(rSource, rRoll);
 	end
 end
-	
+
 function applySave(rSource, rOrigin, rRoll)
 	local msgShort = {font = "msgfont"};
 	local msgLong = {font = "msgfont"};
-	
+
 	msgShort.text = "Save";
 	msgLong.text = "Save [" .. rRoll.nTotal ..  "]";
 	if rRoll.nTarget then
@@ -284,14 +282,14 @@ function applySave(rSource, rOrigin, rRoll)
 			msgLong.text = msgLong.text .. " [vs " .. ActorManager.getDisplayName(rOrigin) .. "]";
 		end
 	end
-	
+
 	local sAttack = "";
 	local bHalfMatch = false;
 	if rRoll.sSaveDesc then
 		sAttack = ActionCore.decodeLabelText(rRoll.sSaveDesc, "action_savevs_tag");
 		bHalfMatch = (rRoll.sSaveDesc:match("%[HALF ON SAVE%]") ~= nil);
 	end
-	
+
 	msgShort.icon = "action_save";
 
 	if rRoll.sResult == "critsuccess" or rRoll.sResult == "success" then
@@ -302,7 +300,7 @@ function applySave(rSource, rOrigin, rRoll)
 			msgLong.icon = "action_save_success";
 			msgLong.text = msgLong.text .. " [SUCCESS]";
 		end
-		
+
 		if rSource then
 			local bHalfDamage = bHalfMatch;
 			local bAvoidDamage = false;
@@ -332,7 +330,7 @@ function applySave(rSource, rOrigin, rRoll)
 					end
 				end
 			end
-			
+
 			if bAvoidDamage then
 				rRoll.sResult = "none";
 				rRoll.bRemoveOnMiss = false;
@@ -340,7 +338,7 @@ function applySave(rSource, rOrigin, rRoll)
 				rRoll.sResult = "half_success";
 				rRoll.bRemoveOnMiss = false;
 			end
-			
+
 			if rOrigin and rRoll.bRemoveOnMiss then
 				TargetingManager.removeTarget(ActorManager.getCTNodeName(rOrigin), ActorManager.getCTNodeName(rSource));
 			end
@@ -374,7 +372,7 @@ function applySave(rSource, rOrigin, rRoll)
 					end
 				end
 			end
-			
+
 			if bHalfDamage then
 				rRoll.sResult = "half_failure";
 			end
@@ -382,9 +380,9 @@ function applySave(rSource, rOrigin, rRoll)
 
 		ActionSaveCore.handleSaveFail(rSource, rOrigin, rRoll);
 	end
-	
+
 	ActionsManager.outputResult(rRoll.bTower, rSource, rOrigin, msgLong, msgShort);
-	
+
 	if rSource and rOrigin then
 		ActionDamageCore.setDamageState(rOrigin, rSource, StringManager.trim(sAttack), rRoll.sResult);
 	end
@@ -397,7 +395,7 @@ end
 --
 
 function performVsRoll(draginfo, rActor, sSave, nTargetDC, bSecretRoll, rSource, bRemoveOnMiss, sSaveDesc)
-	local rRoll = getRoll(rActor, sSave);
+	local rRoll = ActionSave.getRoll(rActor, sSave);
 
 	if bSecretRoll then
 		rRoll.bSecret = true;
