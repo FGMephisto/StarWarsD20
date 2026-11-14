@@ -248,6 +248,7 @@ function applyFailedStabilization(rActor, bSecret)
 		bSecret = bSecret,
 		sDesc = string.format("[%s] Dying", Interface.getString("action_damage_tag")),
 		nTotal = 1,
+		bIgnoreEffects = true,
 	};
 	ActionHealthD20.apply(nil, rActor, rRoll);
 end

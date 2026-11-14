@@ -53,7 +53,7 @@ function resetAoO(vActor)
 	DB.setValue(nodeCT, "aoo", "number", 0);
 	if ActorManager35E.hasRollFeat(rActor, "Combat Reflexes") then
 		local nStatMod = ActorManager35E.getAbilityBonus(rActor, "dexterity");
-		DB.setValue(nodeCT, "aoomax", "number", math.max(nStatMod, 1));
+		DB.setValue(nodeCT, "aoomax", "number", math.max(1 + nStatMod, 1));
 	else
 		DB.setValue(nodeCT, "aoomax", "number", 1);
 	end
@@ -272,6 +272,9 @@ function onNPCPostAdd(tCustom)
 		if StringManager.contains(aSubTypes, "swarm") then
 			table.insert(aEffects, "Swarm traits");
 			bImmuneCritical = true;
+		end
+		if bImmuneCritical then
+			bImmunePrecision = true;
 		end
 	end
 	if bImmuneNonlethal then

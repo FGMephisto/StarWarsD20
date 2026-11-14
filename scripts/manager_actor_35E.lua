@@ -558,10 +558,10 @@ function getDefenseValue(rAttacker, rDefender, rRoll)
 			end
 			bCombatAdvantage = true;
 		end
-		if (EffectManager.hasText(rDefender, "Ethereal") and not EffectManager.hasText(rAttacker, "Ethereal")) then
+		if (EffectManager.hasCondition(rDefender, "Ethereal") and not EffectManager.hasCondition(rAttacker, "Ethereal")) then
 			bTotalConceal = true;
 			bEtherealConceal = true;
-		elseif EffectManager.hasText(rDefender, "Invisible", tDefEffData) then
+		elseif EffectManager.hasCondition(rDefender, "Invisible", tDefEffData) and not EffectManager.hasCondition(rDefender, "NOINVISIBLE", tDefEffData) then
 			bTotalConceal = true;
 		end
 
@@ -993,20 +993,20 @@ function hasRollTrait(rActor, s)
 	return EffectManager.hasText(rActor, s) or ActorManager35E.hasTrait(rActor, s);
 end
 
-function hasFeat(vActor, s, bStartsWith)
+function hasFeat(vActor, s)
 	local rActor = ActorManager.resolveActor(vActor);
 	if ActorManager.isPC(rActor) then
-		return ActorManager35E.hasPCFeat(ActorManager.getCreatureNode(rActor), s, bStartsWith)
+		return ActorManager35E.hasPCFeat(ActorManager.getCreatureNode(rActor), s);
 	elseif ActorManager.isRecordType(rActor, "npc") then
-		return ActorManager35E.hasNPCFeat(ActorManager.getCreatureNode(rActor), s, bStartsWith);
+		return ActorManager35E.hasNPCFeat(ActorManager.getCreatureNode(rActor), s);
 	end
 	return false;
 end
-function hasPCFeat(nodeActor, s, bStartsWith)
-	return (ActorManager35E.getListRecordByName(nodeActor, "featlist", s, bStartsWith) ~= nil);
+function hasPCFeat(nodeActor, s)
+	return (ActorManager35E.getListRecordByName(nodeActor, "featlist", s, true) ~= nil);
 end
-function hasNPCFeat(nodeActor, s, bStartsWith)
-	return (ActorManager35E.hasFieldValueByName(nodeActor, "feats", s, bStartsWith) ~= nil);
+function hasNPCFeat(nodeActor, s)
+	return (ActorManager35E.hasFieldValueByName(nodeActor, "feats", s, true) ~= nil);
 end
 function hasSpecialAbility(vActor, s, bStartsWith)
 	local rActor = ActorManager.resolveActor(vActor);

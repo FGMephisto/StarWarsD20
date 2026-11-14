@@ -579,7 +579,7 @@ function modAttack(rSource, rTarget, rRoll)
 			if not bUncannyDodge then
 				bCA = true;
 			end
-		elseif EffectManager.hasCondition(rSource, "Invisible") and 
+		elseif EffectManager.hasCondition(rSource, "Invisible", tSrcEffData) and not EffectManager.hasCondition(rSource, "NOINVISIBLE", tSrcEffData) and
 				((rRoll.sRange == "R") or not ActorManager35E.hasRollFeat(rTarget, "Blind-Fight")) then
 			bEffects = true;
 			nAddMod = nAddMod + 2;
@@ -765,38 +765,14 @@ function onAttack(rSource, rTarget, rRoll)
 	if bOutOfRange then
 		rRoll.sResult = "miss";
 		table.insert(rRoll.aMessages, "[OUT OF RANGE]");
-	elseif rRoll.nFirstDie >= 20 then
-		if rRoll.sType == "critconfirm" then
-			rRoll.sResult = "crit";
-			table.insert(rRoll.aMessages, "[CRITICAL HIT]");
-		elseif rRoll.sType == "attack" then
-			if bAllowCC then
-				rRoll.sResult = "hit";
-				rRoll.bCritThreat = true;
-				table.insert(rRoll.aMessages, "[CRITICAL THREAT]");
-			else
-				rRoll.sResult = "crit";
-				table.insert(rRoll.aMessages, "[CRITICAL HIT]");
-			end
-		else
-			rRoll.sResult = "hit";
-			table.insert(rRoll.aMessages, "[HIT]");
-		end
-	elseif rRoll.nFirstDie == 1 then
-		if rRoll.sType == "critconfirm" then
-			table.insert(rRoll.aMessages, "[HIT]");
-			table.insert(rRoll.aMessages, "[CRIT NOT CONFIRMED]");
-			rRoll.sResult = "miss";
-		else
-			table.insert(rRoll.aMessages, "[AUTOMATIC MISS]");
-			rRoll.sResult = "fumble";
-		end
-	elseif rRoll.nDefenseVal then
-		if rRoll.nTotal >= rRoll.nDefenseVal then
+	else
+		local bResultHandled = false;
+		if rRoll.nFirstDie >= 20 then
+			bResultHandled = true;
 			if rRoll.sType == "critconfirm" then
 				rRoll.sResult = "crit";
 				table.insert(rRoll.aMessages, "[CRITICAL HIT]");
-			elseif rRoll.sType == "attack" and rRoll.nFirstDie >= rRoll.nCrit then
+			elseif rRoll.sType == "attack" then
 				if bAllowCC then
 					rRoll.sResult = "hit";
 					rRoll.bCritThreat = true;
@@ -805,30 +781,76 @@ function onAttack(rSource, rTarget, rRoll)
 					rRoll.sResult = "crit";
 					table.insert(rRoll.aMessages, "[CRITICAL HIT]");
 				end
+			elseif rRoll.sType == "grapple" then
+				if DataCommon.isPFRPG() then
+					rRoll.sResult = "hit";
+					table.insert(rRoll.aMessages, "[AUTOMATIC HIT]");
+				else
+					bResultHandled = false;
+				end
 			else
 				rRoll.sResult = "hit";
 				table.insert(rRoll.aMessages, "[HIT]");
 			end
-		else
-			rRoll.sResult = "miss";
+		elseif rRoll.nFirstDie == 1 then
+			bResultHandled = true;
 			if rRoll.sType == "critconfirm" then
+				rRoll.sResult = "miss";
 				table.insert(rRoll.aMessages, "[HIT]");
 				table.insert(rRoll.aMessages, "[CRIT NOT CONFIRMED]");
+			elseif rRoll.sType == "grapple" then
+				if DataCommon.isPFRPG() then
+					rRoll.sResult = "fumble";
+					table.insert(rRoll.aMessages, "[AUTOMATIC MISS]");
+				else
+					bResultHandled = false;
+				end
 			else
-				table.insert(rRoll.aMessages, "[MISS]");
+				rRoll.sResult = "fumble";
+				table.insert(rRoll.aMessages, "[AUTOMATIC MISS]");
 			end
 		end
-	elseif rRoll.sType == "critconfirm" then
-		rRoll.sResult = "crit";
-		table.insert(rRoll.aMessages, "[CHECK FOR CRITICAL]");
-	elseif rRoll.sType == "attack" and rRoll.nFirstDie >= rRoll.nCrit then
-		if bAllowCC then
-			rRoll.sResult = "hit";
-			rRoll.bCritThreat = true;
-		else
-			rRoll.sResult = "crit";
+		if not bResultHandled then
+			if rRoll.nDefenseVal then
+				if rRoll.nTotal >= rRoll.nDefenseVal then
+					if rRoll.sType == "critconfirm" then
+						rRoll.sResult = "crit";
+						table.insert(rRoll.aMessages, "[CRITICAL HIT]");
+					elseif rRoll.sType == "attack" and rRoll.nFirstDie >= rRoll.nCrit then
+						if bAllowCC then
+							rRoll.sResult = "hit";
+							rRoll.bCritThreat = true;
+							table.insert(rRoll.aMessages, "[CRITICAL THREAT]");
+						else
+							rRoll.sResult = "crit";
+							table.insert(rRoll.aMessages, "[CRITICAL HIT]");
+						end
+					else
+						rRoll.sResult = "hit";
+						table.insert(rRoll.aMessages, "[HIT]");
+					end
+				else
+					rRoll.sResult = "miss";
+					if rRoll.sType == "critconfirm" then
+						table.insert(rRoll.aMessages, "[HIT]");
+						table.insert(rRoll.aMessages, "[CRIT NOT CONFIRMED]");
+					else
+						table.insert(rRoll.aMessages, "[MISS]");
+					end
+				end
+			elseif rRoll.sType == "critconfirm" then
+				rRoll.sResult = "crit";
+				table.insert(rRoll.aMessages, "[CHECK FOR CRITICAL]");
+			elseif (rRoll.sType == "attack") and (rRoll.nFirstDie >= rRoll.nCrit) then
+				if bAllowCC then
+					rRoll.sResult = "hit";
+					rRoll.bCritThreat = true;
+				else
+					rRoll.sResult = "crit";
+				end
+				table.insert(rRoll.aMessages, "[CHECK FOR CRITICAL]");
+			end
 		end
-		table.insert(rRoll.aMessages, "[CHECK FOR CRITICAL]");
 	end
 	
 	if ((rRoll.sType == "critconfirm") or not rRoll.bCritThreat) and (rRoll.nMissChance > 0) then

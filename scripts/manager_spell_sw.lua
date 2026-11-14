@@ -638,6 +638,14 @@ function updateSpellClassCounts(nodeSpellClass)
 	end
 end
 
+function isActorSpellAction(nodeAction)
+	if not nodeAction then
+		return false;
+	end
+	local nodePower = DB.getChild(nodeAction, "...");
+	local nodePowerList = DB.getChild(nodePower, "..");
+	return StringManager.contains({ "spells", }, DB.getName(nodePowerList));
+end
 function getSpellActionOutputOrder(nodeAction)
 	if not nodeAction then
 		return 1;
@@ -668,179 +676,78 @@ function getSpellAction(rActor, nodeAction, sSubRoll)
 	if not nodeAction then
 		return;
 	end
-	
-	local rAction = {
-		type = DB.getValue(nodeAction, "type", ""),
-		label = DB.getValue(nodeAction, "...name", ""),
-		order = getSpellActionOutputOrder(nodeAction),
+
+	local nodeSpellClass = SpellManager.getSpellClassNodeFromAction(nodeAction);
+
+	local tData = {
 		nodeAction = nodeAction,
+		sSubRoll = sSubRoll,
+		nodePower = DB.getChild(nodeAction, "..."),
+		nodeSpellClass = nodeSpellClass,
+		bSpell = (DB.getValue(nodeSpellClass, "castertype", "") ~= "ability"),
+		rActor = rActor or (SpellManager.isActorSpellAction(nodeAction) and ActorManager.resolveActor(SpellManager.getActorNodeFromAction(nodeAction)) or nil),
 	};
 
-	if rAction.type == "cast" then
-		rAction.subtype = sSubRoll;
-		rAction.onmissdamage = DB.getValue(nodeAction, "onmissdamage", "");
-		
-		local sAttackType = DB.getValue(nodeAction, "atktype", "");
-		if sAttackType ~= "" then
-			if sAttackType == "mtouch" then
-				rAction.range = "M";
-				rAction.touch = true;
-			elseif sAttackType == "rtouch" then
-				rAction.range = "R";
-				rAction.touch = true;
-			elseif sAttackType == "ranged" then
-				rAction.range = "R";
-			elseif sAttackType == "cm" then
-				rAction.range = "M";
-				rAction.cm = true;
-			else
-				rAction.range = "M";
-			end
-			
-			if rAction.cm then
-				rAction.modifier = ActorManager35E.getAbilityScore(rActor, "cmb") + DB.getValue(nodeAction, "atkmod", 0);
-			else
-				rAction.modifier = ActorManager35E.getAbilityScore(rActor, "bab") + DB.getValue(nodeAction, "atkmod", 0);
-			end
-			rAction.modifier = DB.getValue(nodeAction, "atkmod", 0);
-			rAction.crit = 20;
-
-			if ActorManager.isPC(rActor) then
-				local nodeActor = ActorManager.getCreatureNode(rActor);
-				if rAction.range == "R" then
-					rAction.stat = DB.getValue(nodeActor, "attackbonus.ranged.ability", "");
-					if rAction.stat == "" then
-						rAction.stat = "dexterity";
-					end
-					rAction.modifier = rAction.modifier + DB.getValue(nodeActor, "attackbonus.ranged.size", 0) + DB.getValue(nodeActor, "attackbonus.ranged.misc", 0);
-				else
-					if rAction.cm then
-						rAction.stat = DB.getValue(nodeActor, "attackbonus.grapple.ability", "");
-						if rAction.stat == "" then
-							rAction.stat = "strength";
-						end
-						rAction.modifier = rAction.modifier + DB.getValue(nodeActor, "attackbonus.grapple.size", 0) + DB.getValue(nodeActor, "attackbonus.grapple.misc", 0);
-					else
-						rAction.stat = DB.getValue(nodeActor, "attackbonus.melee.ability", "");
-						if rAction.stat == "" then
-							rAction.stat = "strength";
-						end
-						rAction.modifier = rAction.modifier + DB.getValue(nodeActor, "attackbonus.melee.size", 0) + DB.getValue(nodeActor, "attackbonus.melee.misc", 0);
-					end
-				end
-				rAction.modifier = rAction.modifier + ActorManager35E.getAbilityScore(rActor, "bab") + ActorManager35E.getAbilityBonus(rActor, rAction.stat);
-			else
-				if rAction.range == "R" then
-					rAction.stat = "dexterity";
-				else
-					rAction.stat = "strength";
-				end
-				if rAction.cm then
-					rAction.modifier = rAction.modifier + ActorManager35E.getAbilityScore(rActor, "cmb");
-				else
-					rAction.modifier = rAction.modifier + ActorManager35E.getAbilityScore(rActor, "bab") + ActorManager35E.getAbilityBonus(rActor, rAction.stat);
-				end
-			end
-		end
-		
-		rAction.clc = SpellManager.getActionCLC(nodeAction);
-		rAction.sr = "yes";
-		
-		if (DB.getValue(nodeAction, "srnotallowed", 0) == 1) then
-			rAction.sr = "no";
-		end
-		
-		local nodeSpellClass = DB.getChild(nodeAction, ".......");
-		rAction.dcstat = DB.getValue(nodeSpellClass, "dc.ability", "");
-		
-		local sSaveType = DB.getValue(nodeAction, "savetype", "");
-		if sSaveType ~= "" then
-			rAction.save = sSaveType;
-			local sSaveDCType = DB.getValue(nodeAction, "savedctype", "");
-			if sSaveDCType == "fixed" or sSaveDCType == "casterlevel" or sSaveDCType == "halflevel" then
-				rAction.savemod = SpellManager.getActionSaveDC(nodeAction);
-			else
-				rAction.savemod = 0;
-				rAction.bCheckDC = true;
-			end
-		else
-			rAction.save = "";
-			rAction.savemod = 0;
-		end
-		
-	elseif rAction.type == "damage" then
-		rAction.clauses = getActionDamage(rActor, nodeAction);
-		
-		rAction.meta = DB.getValue(nodeAction, "meta", "");
-
-		rAction.bSpellDamage = (DB.getValue(nodeAction, "dmgnotspell", 0) == 0);
-		if rAction.bSpellDamage then
-			for _,tClause in ipairs(rAction.clauses) do
-				if not tClause.dmgtype or tClause.dmgtype == "" then
-					tClause.dmgtype = "spell";
-				else
-					tClause.dmgtype = tClause.dmgtype .. ",spell";
-				end
-			end
-		end
-		
-	elseif rAction.type == "heal" then
-		rAction.clauses = getActionHeal(rActor, nodeAction);
-
-		rAction.subtype = DB.getValue(nodeAction, "healtype", "");
-		rAction.sTargeting = DB.getValue(nodeAction, "healtargeting", "");
-		rAction.meta = DB.getValue(nodeAction, "meta", "");
-	
-	elseif rAction.type == "effect" then
-		EffectManagerD20.getStandardEffectDataFromAction(nodeAction, rAction);
-		rAction.aDice, rAction.nDuration = getActionEffectDuration(rActor, nodeAction);
-
-		ActorEffectManager.evalEffectTags(rActor, rAction);
+	local rAction = SpellManager.getActionData(nodeAction, tData);
+	if not rAction then
+		return nil;
 	end
-	
+
 	if not rAction.tActionTags then
-		rAction.tActionTags = SpellManager.getPowerTags(DB.getChild(rAction.nodeAction, "..."));
+		local tPowerData = {
+			nodePower = tData.nodePower,
+			bSpell = rAction.bSpell,
+			bWeapon = rAction.bWeapon,
+		};
+		rAction.tActionTags = SpellManager.getPowerTags(tPowerData);
 	end
 
 	return rAction;
 end
-function getPowerTags(nodePower)
-	if not nodePower then
+function getPowerTags(tPowerData)
+	if not tPowerData or not tPowerData.nodePower then
 		return {};
 	end
 
-	local tPowerTags = {};
-
-	local sSchool = StringManager.trim(DB.getValue(nodePower, "school", "")):lower():match("^%w+");
-	if StringManager.contains(DataCommon.spellschools, sSchool) then
-		table.insert(tPowerTags, sSchool);
+	local setPowerTags = SetManager.new();
+	if tPowerData and tPowerData.bSpell then
+		SetManager.add(setPowerTags, "spell");
+		local nLevel = DB.getValue(tPowerData.nodePower, "...level");
+		if nLevel then
+			SetManager.add(setPowerTags, string.format("l%d", nLevel));
+		end
+	end
+	if tPowerData and tPowerData.bWeapon then
+		SetManager.add(setPowerTags, "weapon");
 	end
 
-	for _, nodeAction in ipairs(DB.getChildList(nodePower, "actions")) do
-		local sType = DB.getValue(nodeAction, "type", "");
-		if StringManager.contains({ "damage", "effect", }, sType) then
-			if sType == "damage" then
-				for _,v in ipairs(UtilityManager.getNodeSortedChildren(nodeAction, "damagelist")) do
-					local sDmgType = DB.getValue(v, "type", ""):lower();
-					for _,s in ipairs(StringManager.splitByPattern(sDmgType, ",", true)) do
-						if ActionCore.isDamageType(s) then
-							table.insert(tPowerTags, s);
-						end
-					end
-				end
-			elseif sType == "effect" then
-				local tEffectComps = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(nodeAction, "sName", ""));
-				for _,sComp in ipairs(tEffectComps) do
-					local sLower = sComp:lower();
-					if ActionCore.isCondition(sLower) then
-						table.insert(tPowerTags, sLower);
-					end
-				end
+	local sSchoolField = StringManager.trim(DB.getValue(tPowerData.nodePower, "school", "")):lower();
+	local sSchool = sSchoolField:match("^%w+");
+	if StringManager.contains(DataCommon.spellschools, sSchool) then
+		SetManager.add(setPowerTags, sSchool);
+	end
+	for sTraits in sSchoolField:gmatch("%((.-)%)") do
+		for _,sTrait in ipairs(StringManager.splitByPattern(sTraits, ",", true)) do
+			sTrait = StringManager.simplify(sTrait);
+			if sTrait ~= "" then
+				SetManager.add(setPowerTags, sTrait);
+			end
+		end
+	end
+	for sTraits in sSchoolField:gmatch("%[(.-)%]") do
+		for _,sTrait in ipairs(StringManager.splitByPattern(sTraits, ",", true)) do
+			sTrait = StringManager.simplify(sTrait);
+			if sTrait ~= "" then
+				SetManager.add(setPowerTags, sTrait);
 			end
 		end
 	end
 
-	return tPowerTags;
+	for _, nodeAction in ipairs(DB.getChildList(tPowerData.nodePower, "actions")) do
+		PowerActionManagerCore.appendActionPowerTags(setPowerTags, nodeAction);
+	end
+
+	return setPowerTags:toarray();
 end
 
 function getActorNodeFromAction(nodeAction)
@@ -896,16 +803,14 @@ function onSpellAction(draginfo, nodeAction, sSubRoll)
 	local rAction = getSpellAction(rActor, nodeAction, sSubRoll);
 	
 	local rRolls = {};
-	local rCustom = nil;
 	if rAction.type == "cast" then
 		if not rAction.subtype then
 			table.insert(rRolls, ActionCast.getRoll(rActor, rAction));
 		end
 		
-		if not rAction.subtype or rAction.subtype == "atk" then
-			if rAction.range then
+		if not rAction.subtype or (rAction.subtype == "atk") then
+			if (rAction.atktype or "") ~= "" then
 				local rRoll = ActionAttack.getRoll(rActor, rAction);
-				rRoll.bSpell = true;
 				table.insert(rRolls, rRoll);
 			elseif rAction.skill then
 				local rRoll = ActionSkill.getRoll(rActor, rAction.skillname, rAction.modifier, rAction.stat);
@@ -913,19 +818,19 @@ function onSpellAction(draginfo, nodeAction, sSubRoll)
 			end
 		end
 
-		if not rAction.subtype or rAction.subtype == "clc" then
+		if not rAction.subtype or (rAction.subtype == "clc") then
 			local rRoll = ActionSpell.getCLCRoll(rActor, rAction);
-			if not rAction.subtype then
+			if (rAction.subtype or "") ~= "clc" then
 				rRoll.sType = "castclc";
 				rRoll.aDice = {};
 			end
 			table.insert(rRolls, rRoll);
 		end
 
-		if not rAction.subtype or rAction.subtype == "save" then
-			if rAction.save and rAction.save ~= "" then
+		if not rAction.subtype or (rAction.subtype == "save") then
+			if (rAction.save or "") ~= "" then
 				local rRoll = ActionSpellSave.getSaveVsRoll(rActor, rAction);
-				if not rAction.subtype then
+				if (rAction.subtype or "") ~= "save" then
 					rRoll.sType = "castsave";
 				end
 				table.insert(rRolls, rRoll);
@@ -933,10 +838,7 @@ function onSpellAction(draginfo, nodeAction, sSubRoll)
 		end
 		
 	elseif rAction.type == "damage" then
-		local rRoll = ActionDamageD20.getRoll(rActor, rAction);
-		rRoll.bSpell = rAction.bSpellDamage;
-		
-		table.insert(rRolls, rRoll);
+		table.insert(rRolls, ActionDamageD20.getRoll(rActor, rAction));
 		
 	elseif rAction.type == "heal" then
 		table.insert(rRolls, ActionHealD20.getRoll(rActor, rAction));
@@ -975,17 +877,25 @@ function getActionCLC(nodeAction)
 end
 
 function getActionSaveDC(nodeAction)
+	if not nodeAction then
+		return 0;
+	end
+
+	local sSaveDCType = "";
+	local nodeCastAction = SpellManager.getFirstActionOfType(DB.getChild(nodeAction, "..."), "cast");
+	if nodeCastAction then
+		sSaveDCType = DB.getValue(nodeCastAction, "savedctype", "");
+	end
+
 	local nTotal = 0;
-	local nodeSpellClass = getSpellClassNodeFromAction(nodeAction);
-	local sSaveDCType = DB.getValue(nodeAction, "savedctype", "");
-	
 	if sSaveDCType == "fixed" then
-		nTotal = DB.getValue(nodeAction, "savedcmod", 0);
+		nTotal = DB.getValue(nodeCastAction, "savedcmod", 0);
 	elseif sSaveDCType == "casterlevel" or sSaveDCType == "halflevel" then
-		local nClassStat = getActionAbilityBonus(nodeAction);
+		local nodeSpellClass = getSpellClassNodeFromAction(nodeCastAction);
+		local nClassStat = getActionAbilityBonus(nodeCastAction);
 		local nClassMisc = DB.getValue(nodeSpellClass, "dc.misc", 0);
 		local nLevel = 0;
-		local nodeActor = getActorNodeFromAction(nodeAction);
+		local nodeActor = getActorNodeFromAction(nodeCastAction);
 		if nodeActor then
 			nLevel = DB.getValue(nodeActor, "level", 0);
 		end
@@ -993,7 +903,7 @@ function getActionSaveDC(nodeAction)
 			nLevel = DB.getValue(nodeSpellClass, "cl", 0);
 		end
 		local nHalfLevel = math.floor(nLevel / 2);
-		local nMod = DB.getValue(nodeAction, "savedcmod", 0);
+		local nMod = DB.getValue(nodeCastAction, "savedcmod", 0);
 
 		nTotal = 10 + nClassStat + nClassMisc + nHalfLevel + nMod;
 	else
@@ -1002,6 +912,18 @@ function getActionSaveDC(nodeAction)
 	end
 	
 	return nTotal;
+end
+function getFirstActionOfType(nodePower, sType, sAutoKey)
+	if not nodePower then
+		return nil;
+	end
+
+	for _, nodeAction in ipairs(DB.getChildList(nodePower, "actions")) do
+		if (DB.getValue(nodeAction, "type", "") == sType) and (DB.getValue(nodeAction, "autokey", "") == (sAutoKey or "")) then
+			return nodeAction;
+		end
+	end
+	return nil;
 end
 
 function getActionMod(rActor, nodeAction, sStat, nStatMax)
@@ -1154,6 +1076,173 @@ function getActionEffectDuration(rActor, nodeAction)
 	end
 
 	return aDice, nMod;
+end
+
+function getActionData(nodeAction, tData)
+	if not nodeAction then
+		return nil;
+	end
+	local sActionType = DB.getValue(nodeAction, "type", "");
+	if sActionType == "cast" then
+		return SpellManager.getCastActionData(nodeAction, tData);
+	elseif sActionType == "damage" then
+		return SpellManager.getDamageActionData(nodeAction, tData);
+	elseif sActionType == "heal" then
+		return SpellManager.getHealActionData(nodeAction, tData);
+	elseif sActionType == "effect" then
+		return SpellManager.getEffectActionData(nodeAction, tData);
+	end
+	return nil;
+end
+function getCastActionData(nodeAction, tData)
+	if not nodeAction then
+		return nil;
+	end
+
+	local rActor = tData and tData.rActor;
+	local sAttackType = DB.getValue(nodeAction, "atktype", ""); -- Assumed values: mtouch, rtouch, ranged, cm, melee, ""
+	local sSaveType = DB.getValue(nodeAction, "savetype", "");
+	local nodeSpellClass = (tData and tData.nodeSpellClass) or SpellManager.getSpellClassNodeFromAction(nodeAction);
+
+	local tActionData = {
+		type = "cast",
+		subtype = tData and tData.sSubRoll,
+		nodeAction = nodeAction,
+		label = DB.getValue(nodeAction, "...name", ""),
+		order = SpellManager.getSpellActionOutputOrder(nodeAction),
+		bPower = true,
+		bSpell = tData and tData.bSpell,
+		onmissdamage = DB.getValue(nodeAction, "onmissdamage", ""),
+		range = StringManager.contains({ "rtouch", "ranged", }, sAttackType) and "R" or "M",
+		atktype = sAttackType,
+		touch = StringManager.contains({ "mtouch", "rtouch", }, sAttackType),
+		cm = (sAttackType == "cm"),
+		modifier = DB.getValue(nodeAction, "atkmod", 0),
+		crit = 20,
+		clc = SpellManager.getActionCLC(nodeAction),
+		sr = (DB.getValue(nodeAction, "srnotallowed", 0) == 1) and "no" or "yes",
+		dcstat = DB.getValue(nodeSpellClass, "dc.ability", ""),
+		save = sSaveType,
+	};
+
+	if sSaveType ~= "" then
+		local sSaveDCType = DB.getValue(nodeAction, "savedctype", "");
+		if sSaveDCType == "fixed" or sSaveDCType == "casterlevel" or sSaveDCType == "halflevel" then
+			tActionData.savemod = SpellManager.getActionSaveDC(nodeAction);
+		else
+			tActionData.savemod = 0;
+			tActionData.bCheckDC = true;
+		end
+	else
+		tActionData.savemod = 0;
+	end
+
+	if (sAttackType ~= "") then
+		if ActorManager.isPC(rActor) then
+			local nodeActor = ActorManager.getCreatureNode(rActor);
+			if tActionData.range == "R" then
+				tActionData.stat = DB.getValue(nodeActor, "attackbonus.ranged.ability", "");
+				tActionData.modifier = tActionData.modifier + DB.getValue(nodeActor, "attackbonus.ranged.size", 0) + DB.getValue(nodeActor, "attackbonus.ranged.misc", 0);
+				if tActionData.stat == "" then
+					tActionData.stat = "dexterity";
+				end
+			else
+				if tActionData.cm then
+					tActionData.stat = DB.getValue(nodeActor, "attackbonus.grapple.ability", "");
+					tActionData.modifier = tActionData.modifier + DB.getValue(nodeActor, "attackbonus.grapple.size", 0) + DB.getValue(nodeActor, "attackbonus.grapple.misc", 0);
+				else
+					tActionData.stat = DB.getValue(nodeActor, "attackbonus.melee.ability", "");
+					tActionData.modifier = tActionData.modifier + DB.getValue(nodeActor, "attackbonus.melee.size", 0) + DB.getValue(nodeActor, "attackbonus.melee.misc", 0);
+				end
+				if tActionData.stat == "" then
+					tActionData.stat = "strength";
+				end
+			end
+			tActionData.modifier = tActionData.modifier + ActorManager35E.getAbilityScore(rActor, "bab") + ActorManager35E.getAbilityBonus(rActor, tActionData.stat);
+		else
+			if tActionData.range == "R" then
+				tActionData.stat = "dexterity";
+			else
+				tActionData.stat = "strength";
+			end
+			if tActionData.cm then
+				tActionData.modifier = tActionData.modifier + ActorManager35E.getAbilityScore(rActor, "cmb");
+			else
+				tActionData.modifier = tActionData.modifier + ActorManager35E.getAbilityScore(rActor, "bab") + ActorManager35E.getAbilityBonus(rActor, tActionData.stat);
+			end
+		end
+	end
+
+	return tActionData;
+end
+function getDamageActionData(nodeAction, tData)
+	if not nodeAction then
+		return nil;
+	end
+
+	local rActor = tData and tData.rActor;
+
+	local tActionData = {
+		type = "damage",
+		nodeAction = nodeAction,
+		label = DB.getValue(nodeAction, "...name", ""),
+		order = SpellManager.getSpellActionOutputOrder(nodeAction),
+		bPower = true,
+		bSpell = tData and tData.bSpell,
+		clauses = SpellManager.getActionDamage(rActor, nodeAction),
+		bSpellDamage = (DB.getValue(nodeAction, "dmgnotspell", 0) == 0),
+		meta = DB.getValue(nodeAction, "meta", ""),
+	};
+	if tActionData.bSpellDamage then
+		for _,tClause in ipairs(tActionData.clauses) do
+			tClause.dmgtype = StringManager.appendUnique(tClause.dmgtype, "spell");
+		end
+	end
+
+	return tActionData;
+end
+function getHealActionData(nodeAction, tData)
+	if not nodeAction then
+		return nil;
+	end
+
+	local rActor = tData and tData.rActor;
+
+	local tActionData = {
+		type = "heal",
+		subtype = DB.getValue(nodeAction, "healtype", ""),
+		nodeAction = nodeAction,
+		label = DB.getValue(nodeAction, "...name", ""),
+		order = SpellManager.getSpellActionOutputOrder(nodeAction),
+		bPower = true,
+		bSpell = tData and tData.bSpell,
+		clauses = SpellManager.getActionHeal(rActor, nodeAction),
+		sTargeting = DB.getValue(nodeAction, "healtargeting", ""),
+		meta = DB.getValue(nodeAction, "meta", ""),
+	};
+
+	return tActionData;
+end
+function getEffectActionData(nodeAction, tData)
+	if not nodeAction then
+		return nil;
+	end
+
+	local rActor = tData and tData.rActor;
+
+	local tActionData = {
+		type = "effect",
+		nodeAction = nodeAction,
+		label = DB.getValue(nodeAction, "...name", ""),
+		order = SpellManager.getSpellActionOutputOrder(nodeAction),
+		bPower = true,
+		bSpell = tData and tData.bSpell,
+	};
+	EffectManagerD20.getStandardEffectDataFromAction(nodeAction, tActionData);
+	tActionData.aDice, tActionData.nDuration = SpellManager.getActionEffectDuration(rActor, nodeAction);
+	ActorEffectManager.evalEffectTags(rActor, tActionData);
+
+	return tActionData;
 end
 
 --

@@ -84,42 +84,25 @@ function getSaveVsRoll(rActor, rAction)
 		rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, "[HALF ON SAVE]");
 	end
 
-	local nDCEffectMod = EffectManager.getBonusMod(rActor, "DC", { tActionTags = rAction.tActionTags, });
-	if nDCEffectMod ~= 0 then
-		rRoll.nMod = rRoll.nMod + nDCEffectMod;
-		rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, EffectManager.buildEffectOutput(nDCEffectMod));
-	end
-
 	return rRoll;
 end
 
--- modSaveVs(rSource, rTarget, rRoll)
-function modSaveVs(rSource, _, rRoll)
+function modSaveVs(rSource, rTarget, rRoll)
 	if rSource then
-		local sActionStat = nil;
-		local sModStat = string.match(rRoll.sDesc, "%[MOD:(%w+)%]");
-		if sModStat then
-			sActionStat = DataCommon.ability_stol[sModStat];
-		end
-		if sActionStat then
-			local nBonusStat, nBonusEffects = ActorManagerD20.getAbilityEffectsBonus(rSource, sActionStat);
-			if nBonusEffects > 0 then
-				rRoll.sDesc = StringManager.appendLine(rRoll.sDesc, EffectManager.buildEffectOutput(nBonusStat));
-				rRoll.nMod = rRoll.nMod + nBonusStat;
-			end
-		end
+		local sActionStat = DataCommon.ability_stol[rRoll.sDesc:match("%[MOD:(%w+)%]") or ""];
+		local nEffectMod, nEffectCount = ActorManagerD20.getAbilityEffectsBonus(rSource, sActionStat);
+		ActionCore.applyModRollEffect(rRoll, nil, nEffectMod, nEffectCount);
+
+		ActionCore.applyModRollEffectBonusDiceMod(rSource, rRoll, "DC", { rTarget = rTarget, tActionTags = rRoll.tActionTags, });
 	end
 end
 
 function onCastSaveVs(rSource, rTarget, rRoll)
 	if rTarget then
-		local sSaveShort,_ = string.match(rRoll.sDesc, "%[(%w+) DC (%d+)%]")
-		if sSaveShort then
-			local sSave = DataCommon.save_stol[sSaveShort];
-			if sSave then
-				ActionSpellSave.notifyApplySaveVs(rSource, rTarget, rRoll);
-				return true;
-			end
+		local sSave = DataCommon.save_stol[rRoll.sDesc:match("%[(%w+) DC %d+%]") or ""];
+		if sSave then
+			ActionSpellSave.notifyApplySaveVs(rSource, rTarget, rRoll);
+			return true;
 		end
 	end
 
