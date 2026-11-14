@@ -36,6 +36,7 @@ jobs:
             -x ".github/*" \
             -x ".gitignore" \
             -x "docs/*" \
+            -x "tests/*" \
             -x "*.md" \
             -x "mkdocs.yml" \
             -x "*.pak"
