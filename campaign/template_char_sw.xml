@@ -575,20 +575,6 @@
 			<ability><source>saves.will.ability</source><default>wisdom</default></ability>
 		</number_charsave>
 	</template>
-
-	<template name="list_charskill">
-		<windowlist>
-			<child></child>
-			<child><backcolor>1A40301E</backcolor></child>
-			<datasource>.skilllist</datasource>
-			<class>char_skill</class>
-			<sortby>
-				<control>label</control>
-				<control>sublabel</control>
-			</sortby>
-			<script file="campaign/scripts/char_skilllist.lua" />
-		</windowlist>
-	</template>
 	<template name="number_charskillfield">
 		<number_listitem_right>
 			<delaykeyupdate />
