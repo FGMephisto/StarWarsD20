@@ -442,10 +442,10 @@
 	</windowclass>
 
 	<windowclass name="char_class">
-		<margins control="0,0,0,2" />
+		<margins control="0,0,0,3" />
 		<sheetdata>
-			<anchor_listitem_left_sm />
-			<anchor_listitem_right_sm />
+			<anchor_listitem_left><anchored offset="0,4" /></anchor_listitem_left>
+			<anchor_listitem_right><anchored offset="0,4" /></anchor_listitem_right>
 
 			<button_listitem_idelete_left name="idelete" />
 
@@ -603,7 +603,7 @@
 	</windowclass>
 
 	<windowclass name="charsheet_class">
-		<margins control="0,0,0,2" />
+		<margins control="0,0,0,3" />
 		<sizelimits>	
 		 	<minimum height="20" />	
 		</sizelimits>
@@ -628,8 +628,8 @@
 			end
 		</script>
 		<sheetdata>
-			<anchor_listitem_left_sm />
-			<anchor_listitem_right_sm />
+			<anchor_listitem_left><anchored offset="0,4" /></anchor_listitem_left>
+			<anchor_listitem_right><anchored offset="0,4" /></anchor_listitem_right>
 
 			<button_listitem_idelete_left name="idelete" />
 			<link_listitem_left name="shortcut">

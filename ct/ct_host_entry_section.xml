@@ -193,7 +193,7 @@
 		</sheetdata>
 	</windowclass>
 	<windowclass name="ct_attack">
-		<margins control="0,0,0,2" />
+		<margins control="0,0,0,3" />
 		<sheetdata>
 			<anchor_listitem_left_flat />
 			<anchor_listitem_right_flat />
