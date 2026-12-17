@@ -469,6 +469,8 @@ DB = {
 
 	addHandler = function() end,
 	removeHandler = function() end,
+	addEventHandler = function() end,
+	getRulesetVersion = function() return 0, 0, {}, {} end,
 	deleteChildren = function(nodeOrPath)
 		local target = type(nodeOrPath) == "string" and DB.findNode(nodeOrPath) or nodeOrPath
 		if target and target._children then
@@ -554,15 +556,20 @@ GameManager = {
 	callFunction = function() end,
 	callEventFunctions = function() end,
 	getRecordFieldValue = function() return "" end,
+	setRecordFieldMap = function() end,
 }
 
 OptionsManager = {
 	getOption = function() return "off" end,
 	isOption = function() return false end,
+	registerStandardOption = function() end,
+	registerOptionData = function() end,
 }
 
 ModifierManager = {
 	getKey = function() return false end,
+	addModWindowPresets = function() end,
+	addKeyExclusionSets = function() end,
 }
 
 Input = {
@@ -658,6 +665,7 @@ ActorCommonManager = {
 	setRecordTypeSpaceReachCallback = function() end,
 	getSize = function() return 0, 0 end,
 	restDefault = function() return true end,
+	addDefaultSizeHandling = function() end,
 }
 
 ActorManagerD20 = {
@@ -711,6 +719,7 @@ EffectManager = {
 		DB.setValue(nodeEff, "label", "string", tEffect.sName or "")
 		return nodeEff
 	end,
+	registerStandardDescriptorGroups = function() end,
 }
 
 EffectVarManager = {
@@ -724,6 +733,7 @@ EffectManagerD20 = {
 	getStandardEffectDataFromAction = function(nodeAction, tActionData)
 		tActionData.sName = DB.getValue(nodeAction, "label", "")
 	end,
+	registerStandardConditionals = function() end,
 }
 
 ActorEffectManager = {
@@ -734,6 +744,14 @@ DiceRollManager = {
 	getActorDice = function(aDice) return aDice end,
 	addRollEffectDice = function() end,
 	addRollEffectDiceMod = function() end,
+	registerActorSupportDnD = function() end,
+	setDiceSkinDefaults = function() end,
+	setActorSystem = function() end,
+	registerDamageTypeMode = function() end,
+	registerDamageKey = function() end,
+	registerDamageTypeKey = function() end,
+	registerHealKey = function() end,
+	registerHealTypeKey = function() end,
 }
 
 ActionCore = {
@@ -829,6 +847,7 @@ ActionSkill = {
 }
 
 PowerActionManagerCore = {
+	registerActionType = function() end,
 	appendActionPowerTags = function(vPowerTags, vAction)
 		if not vPowerTags or not vAction then return end
 		local sType = DB.getValue(vAction, "type", "")
@@ -869,6 +888,79 @@ DataCommon = {
 	acdeflectionmatch = { "deflection" },
 	spellschools = { "telekinesis", "sense", "alter", "control", "evocation" },
 	sizeCombatMod = { [-4] = 8, [-3] = 4, [-2] = 2, [-1] = 1, [0] = 0, [1] = -1, [2] = -2, [3] = -4, [4] = -8 },
+}
+
+CampaignSetupManager = {
+	addAutoLoadRules = function() end,
+	addModuleSetsByMode = function() end,
+}
+
+LibraryData = {
+	setCustomFilterHandler = function() end,
+	setCustomGroupOutputHandler = function() end,
+	overrideRecordTypes = function() end,
+	setRecordViews = function() end,
+	setRecordTypeInfo = function() end,
+}
+
+DecalManager = {
+	setDefault = function() end,
+}
+
+CharEncumbranceManager = {
+	addStandardCalc = function() end,
+}
+
+CombatListManager = {
+	registerStandardInitSupport = function() end,
+}
+
+ImageDeathMarkerManager = {
+	registerStandardDeathMarkersDnD = function() end,
+}
+
+SoundsetManager = {
+	registerStandardSettingsCastAndAttack = function() end,
+	setRecordTypeDropCallback = function() end,
+	handleStandardSpellDrop = function() end,
+}
+
+VisionManager = {
+	addVisionField = function() end,
+	addLightDefaults = function() end,
+}
+
+WindowMenuManager = {
+	initCharMinisheetSupport = function() end,
+}
+
+ItemManager = {
+	setCustomCharAdd = function() end,
+	setCustomCharRemove = function() end,
+	registerCleanupTransferHandler = function() end,
+}
+
+CharInventoryManager = {
+	enableInventoryUpdates = function() end,
+	enableSimpleLocationHandling = function() end,
+	registerFieldUpdateCallback = function() end,
+}
+
+WindowTabManager = {
+	registerTab = function() end,
+}
+
+PowerManagerCore = {
+	registerPowerHandlers = function() end,
+}
+
+TokenManager = {
+	addDefaultHealthFeatures = function() end,
+	addDefaultEffectFeatures = function() end,
+}
+
+Module = {
+	addEventHandler = function() end,
 }
 
 -- -------------------------------------------------------------

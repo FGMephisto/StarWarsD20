@@ -24,6 +24,21 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptDir
 $testFiles = Get-ChildItem -Path $scriptDir -Filter "test_*.lua" | Sort-Object Name
 
+$validator = Join-Path $repoRoot "..\..\..\..\fgu-dev-agent\plugins\fgu-dev\scripts\fgu_validate.py"
+$pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+if ((Test-Path $validator) -and $pythonCmd) {
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host " Phase 1: Running Static Pre-/reload Validator" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+    & $pythonCmd.Source $validator $repoRoot
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "STATIC VALIDATION FAILED (Exit Code $LASTEXITCODE)" -ForegroundColor Red
+        exit 1
+    }
+} elseif (-not (Test-Path $validator)) {
+    Write-Host "WARNING: Shared validator not found at $validator; skipping static checks." -ForegroundColor Yellow
+}
+
 if (-not $testFiles -or $testFiles.Count -eq 0) {
     Write-Host "No test files found matching test_*.lua in $scriptDir" -ForegroundColor Yellow
     exit 0
